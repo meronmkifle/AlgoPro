@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:">
+<title>AlgoPro: portfolio analysis for NinjaTrader strategies</title>
+<meta name="description" content="Combine NinjaTrader backtests, measure shared risk, size each strategy and test robustness. Runs entirely in your browser.">
+<style>
+:root{color-scheme:light;--page:#f3f5f8;--surface:#fff;--sunk:#e9edf2;--ink:#191919;--ink2:#5b616b;--line:#d9dee6;--grid:#e8ebf0;--accent:#1b64be;--accent-ink:#fff;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;--s0:#8a919c;--good:#0aac23;--warn:#fbb315;--crit:#dc3c3d;--good-t:#006c10;--crit-t:#b32425;--neg:236,70,71;--pos:37,125,224;--mid:#efefef}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--page:#101215;--surface:#191919;--sunk:#25282d;--ink:#efefef;--ink2:#a3a9b3;--line:#33373d;--grid:#2a2d32;--accent:#6aabf1;--accent-ink:#101215;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--good-t:#3fc653;--crit-t:#f28485;--mid:#383838}}
+:root[data-theme=dark]{color-scheme:dark;--page:#101215;--surface:#191919;--sunk:#25282d;--ink:#efefef;--ink2:#a3a9b3;--line:#33373d;--grid:#2a2d32;--accent:#6aabf1;--accent-ink:#101215;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263;--good-t:#3fc653;--crit-t:#f28485;--mid:#383838}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 "Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:6px 12px}
+button:hover{border-color:var(--ink2)}button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}button.txt{border:0;background:none;padding:4px 6px;color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=number],input[type=text],select{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:5px 8px;width:100%;min-width:0}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);margin:0}
+header{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+header h1{font-size:21px;margin:0;letter-spacing:-.02em;font-weight:700}header .sp{flex:1}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.app{display:grid;grid-template-columns:276px minmax(0,1fr);max-width:1500px;margin:0 auto}
+.rail{padding:20px 0 40px 24px}.rail h2{font-size:15px;margin:0 0 8px}
+.rail .st{display:grid;grid-template-columns:18px 1fr 74px;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rail .st b{font-weight:600;overflow-wrap:anywhere;line-height:1.3}.rail .st small{grid-column:2/4;color:var(--ink2);font-size:13px}
+.st.off b,.st.off small{opacity:.55}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;flex:none}
+.fld{display:block;margin:12px 0}.fld span{display:block;font-size:13px;color:var(--ink2);margin-bottom:3px}
+main{padding:20px 24px 60px;min-width:0}
+nav{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:22px}
+nav button{border:0;background:none;border-radius:0;padding:8px 14px;white-space:nowrap;color:var(--ink2);border-bottom:2px solid transparent}
+nav button[aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--accent)}nav :focus-visible{outline-offset:-3px}
+.lede{font-size:25px;line-height:1.3;letter-spacing:-.015em;font-weight:600;margin:0 0 6px;max-width:34em;text-wrap:balance}
+.sub{color:var(--ink2);margin:0 0 20px;max-width:70ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:18px;min-width:0}
+.card h3{font-size:16px;margin:0 0 2px}.card>.sub,.card .hd .sub{font-size:14px;margin:0 0 12px}
+.hd{display:flex;gap:12px;align-items:flex-start}.hd>div{flex:1;min-width:0}.hd button{font-size:13px;flex:none}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:0 18px;align-items:start}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px 24px;margin-bottom:22px}
+.kp div span{display:block;color:var(--ink2);font-size:13px}.kp div b{font-size:22px;font-weight:600;letter-spacing:-.01em}.kp div small{display:block;color:var(--ink2);font-size:13px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th{font-weight:500;color:var(--ink2);text-align:right;vertical-align:bottom;font-size:13px}th,td{padding:7px 10px;border-bottom:1px solid var(--grid)}td{text-align:right;white-space:nowrap}th:first-child,td:first-child,.l{text-align:left}td.w{white-space:normal;min-width:180px}tr.on td{background:var(--sunk)}tr:last-child td{border-bottom:0}
+td input[type=number]{width:92px}td input[type=text]{width:170px}td select{width:130px}
+td small{display:block;color:var(--ink2);white-space:normal;min-width:190px;font-size:13px}
+.find{display:grid;grid-template-columns:24px 1fr;gap:0 10px;padding:12px 0;border-bottom:1px solid var(--grid)}.find:last-child{border:0}.find p{margin:2px 0 0;color:var(--ink2);max-width:78ch}.find svg{margin-top:2px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-bottom:6px}.lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.lg i.d{width:9px;height:9px;border-radius:50%}
+.plot{position:relative;width:100%}.plot svg{display:block;width:100%;overflow:visible}.plot text{fill:var(--ink2);font-size:12px}.plot text.k{fill:var(--ink)}
+.dt{max-height:300px;overflow:auto}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:7px;padding:7px 10px;font-size:13px;z-index:9;max-width:280px;line-height:1.45}#tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.hm{border-collapse:separate;border-spacing:2px;width:auto}.hm td,.hm th{border:0;text-align:center;padding:8px 12px;border-radius:4px}.hm th:first-child{text-align:left}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:0 18px}
+.drop{border:2px dashed var(--line);border-radius:12px;background:var(--surface);padding:56px 24px;text-align:center;max-width:780px;margin:30px auto}.drop .lede{margin:0 auto 8px}.drop .sub{margin:0 auto 20px}.drop .acts{justify-content:center}
+body.over .drop,body.over .rail{outline:3px dashed var(--accent);outline-offset:4px}
+#msg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:8px;max-width:min(92vw,560px);z-index:10}
+.prose{max-width:72ch}.prose h3{margin:22px 0 4px;font-size:16px}.card.prose{max-width:none}.card.prose h3{margin-top:0}.prose p{margin:0 0 10px}.prose a{color:var(--accent)}
+.flag{color:var(--crit-t);font-weight:600}.ok{color:var(--good-t);font-weight:600}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.rail{padding:16px 16px 0}main{padding:16px}header{padding:12px 16px}.lede{font-size:21px}}
+@media print{.rail,nav,.acts,.hd button,#msg{display:none!important}.app{display:block}.card{break-inside:avoid}}
+@media(prefers-reduced-motion:no-preference){button{transition:border-color .12s}}
+</style>
+</head>
+<body>
+<header><h1>AlgoPro</h1><span class="sp"></span><div class="acts"><button data-act="import" class="pri" data-has>Import CSV</button><button data-act="save" data-has>Save project</button><button data-act="print" data-has>Print</button><button data-act="theme">Light / dark</button><button data-act="clear" data-has>Clear</button></div></header>
+<div class="app"><aside class="rail" aria-label="Portfolio inputs"></aside><main><nav role="tablist" aria-label="Views"></nav><div id="view"></div></main></div>
+<input type="file" id="file" multiple accept=".csv,.txt,.json" hidden>
+<div id="tip" hidden></div><div id="msg" role="status" hidden></div>
+<script id="engine">
+/* AlgoPro engine. Pure functions, no DOM. Money is in account currency. */
+const AP = (() => {
+  const DAY = 864e5;
+  const sum = a => { let s = 0; for (const v of a) s += v; return s; };
+  const mean = a => a.length ? sum(a) / a.length : 0;
+  const sd = a => { if (a.length < 2) return 0; const m = mean(a); let s = 0; for (const v of a) s += (v - m) ** 2; return Math.sqrt(s / (a.length - 1)); };
+  const quant = (a, q) => { if (!a.length) return 0; const b = Float64Array.from(a).sort(), i = (b.length - 1) * q, f = Math.floor(i); return b[f] + (b[Math.min(f + 1, b.length - 1)] - b[f]) * (i - f); };
+  const corr = (a, b) => { const ma = mean(a), mb = mean(b); let x = 0, y = 0, z = 0; for (let i = 0; i < a.length; i++) { const p = a[i] - ma, q = b[i] - mb; x += p * q; y += p * p; z += q * q; } return y && z ? x / Math.sqrt(y * z) : 0; };
+  const erf = x => { const t = 1 / (1 + .3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
+  const Phi = z => .5 * (1 + erf(z / Math.SQRT2));
+  const PhiInv = p => { let lo = -9, hi = 9; for (let i = 0; i < 70; i++) { const m = (lo + hi) / 2; Phi(m) < p ? lo = m : hi = m; } return (lo + hi) / 2; };
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+  /* ---------- instruments ---------- */
+  // cls: asset class, micro: smallest listed size as a fraction of the standard contract
+  const INST = {
+    ES: ['Equity index', .1, 'MES'], NQ: ['Equity index', .1, 'MNQ'], YM: ['Equity index', .1, 'MYM'], RTY: ['Equity index', .1, 'M2K'],
+    FDAX: ['Equity index', .04, 'FDXS'], DAX: ['Equity index', .04, 'FDXS'], FESX: ['Equity index', .1, 'FSXE'],
+    MES: ['Equity index', 1, 'MES'], MNQ: ['Equity index', 1, 'MNQ'], MYM: ['Equity index', 1, 'MYM'], M2K: ['Equity index', 1, 'M2K'], FDXM: ['Equity index', .2, 'FDXS'], FDXS: ['Equity index', 1, 'FDXS'],
+    GC: ['Metals', .1, 'MGC'], MGC: ['Metals', 1, 'MGC'], SI: ['Metals', .2, 'SIL'], HG: ['Metals', .1, 'MHG'],
+    CL: ['Energy', .1, 'MCL'], MCL: ['Energy', 1, 'MCL'], NG: ['Energy', .1, 'MNG'],
+    ZN: ['Rates', 1, 'ZN'], ZB: ['Rates', 1, 'ZB'], ZF: ['Rates', 1, 'ZF'], ZT: ['Rates', 1, 'ZT'], FGBL: ['Rates', 1, 'FGBL'],
+    '6E': ['Currencies', .1, 'M6E'], '6B': ['Currencies', .1, 'M6B'], '6J': ['Currencies', 1, '6J'], '6A': ['Currencies', .1, 'M6A'],
+    ZC: ['Agriculture', 1, 'ZC'], ZS: ['Agriculture', 1, 'ZS'], ZW: ['Agriculture', 1, 'ZW'],
+    BTC: ['Crypto', .02, 'MBT'], MBT: ['Crypto', 1, 'MBT']
+  };
+  const CLASSES = ['Equity index', 'Rates', 'Metals', 'Energy', 'Currencies', 'Agriculture', 'Crypto', 'Other'];
+  const guess = name => { const t = name.toUpperCase().split(/[^A-Z0-9]+/); for (const w of t) if (INST[w]) return w; return ''; };
+
+  /* ---------- parsing ---------- */
+  function rows(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const head = text.split(/\r?\n/, 1)[0];
+    const d = [',', ';', '\t'].sort((a, b) => head.split(b).length - head.split(a).length)[0];
+    const out = []; let r = [], f = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true;
+      else if (c === d) { r.push(f.trim()); f = ''; }
+      else if (c === '\n') { r.push(f.trim()); out.push(r); r = []; f = ''; }
+      else if (c !== '\r') f += c;
+    }
+    if (f || r.length) { r.push(f.trim()); out.push(r); }
+    return out.filter(x => x.some(v => v !== ''));
+  }
+  function money(s) {
+    if (s == null || s === '' || /^n\/a$/i.test(s)) return NaN;
+    const neg = /^\(.*\)$/.test(s) || /[-\u2212]/.test(s);
+    let t = s.replace(/[^\d.,]/g, '');
+    const c = t.lastIndexOf(','), p = t.lastIndexOf('.');
+    if (c > p && /,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(/,/g, '');
+    const v = parseFloat(t); return neg ? -v : v;
+  }
+  function dates(strs) {
+    const parts = strs.map(s => {
+      let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?)?/i.exec(s);
+      if (m) return { iso: 1, y: +m[1], a: +m[2], b: +m[3], h: +m[4] || 0, i: +m[5] || 0, s: +m[6] || 0, ap: m[7] };
+      m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?)?/i.exec(s);
+      return m ? { a: +m[1], b: +m[2], y: +m[3] < 100 ? 2000 + +m[3] : +m[3], h: +m[4] || 0, i: +m[5] || 0, s: +m[6] || 0, ap: m[7] } : null;
+    });
+    const mk = (p, dmy) => { if (!p) return NaN; let h = p.h; if (p.ap) h = h % 12 + (/p/i.test(p.ap) ? 12 : 0); const mo = p.iso ? p.a : dmy ? p.b : p.a, d = p.iso ? p.b : dmy ? p.a : p.b; return mo > 12 || d > 31 ? NaN : Date.UTC(p.y, mo - 1, d, h, p.i, p.s); };
+    const nz = parts.filter(p => p && !p.iso);
+    let dmy = true, sure = true;
+    if (nz.some(p => p.a > 12)) dmy = true; else if (nz.some(p => p.b > 12)) dmy = false;
+    else if (nz.length) { // ambiguous: the right order is the one that keeps the file sorted
+      const inv = f => { const t = parts.map(p => mk(p, f)); let u = 0, v = 0; for (let i = 1; i < t.length; i++) { if (t[i] < t[i - 1]) u++; if (t[i] > t[i - 1]) v++; } return Math.min(u, v); };
+      const x = inv(true), y = inv(false); dmy = x <= y; sure = x !== y;
+    }
+    return { t: parts.map(p => mk(p, dmy)), order: nz.length ? (dmy ? 'day/month' : 'month/day') : 'ISO', sure };
+  }
+  function parse(text) {
+    const R = rows(text); if (R.length < 2) throw Error('The file has no data rows.');
+    const H = R[0].map(h => h.toLowerCase().replace(/\s+/g, ' ')), col = (...n) => { for (const k of n) { const i = H.indexOf(k); if (i >= 0) return i; } return -1; };
+    const B = R.slice(1), warn = []; let tr = [], kind, order;
+    const ex = col('exit time'), pr = col('profit', 'net profit');
+    const chk = B.find(r => /%/.test(r[pr] || '')); if (chk) throw Error('Profit is shown in percent. Set Display to Currency in NinjaTrader and export again.');
+    if (ex >= 0 && pr >= 0) {
+      kind = 'trades'; const en = col('entry time'), a = col('mae'), f = col('mfe'), c = col('commission'), ins = col('instrument');
+      const X = dates(B.map(r => r[ex])), N = en >= 0 ? dates(B.map(r => r[en])) : null; order = X.order; if (!X.sure) warn.push('Day and month order could not be confirmed. Check the first and last dates.');
+      tr = B.map((r, i) => ({ t: X.t[i], e: N ? N.t[i] : null, p: money(r[pr]), mae: Math.abs(money(r[a])) || 0, mfe: Math.abs(money(r[f])) || 0, c: money(r[c]) || 0, n: 1 }));
+      var inst = ins >= 0 ? (B[0][ins] || '').split(' ')[0].toUpperCase() : '';
+    } else if (col('period') >= 0 && col('net profit') >= 0) {
+      kind = 'period'; const P = col('period'), np = col('net profit'), a = col('avg. mae'), f = col('avg. mfe'), c = col('commission'), n = col('#'), cu = col('cum. net profit');
+      const X = dates(B.map(r => r[P])); order = X.order; if (!X.sure) warn.push('Day and month order could not be confirmed. Check the first and last dates.');
+      tr = B.map((r, i) => ({ t: X.t[i], e: null, p: money(r[np]), mae: Math.abs(money(r[a])) || 0, mfe: Math.abs(money(r[f])) || 0, c: money(r[c]) || 0, n: +r[n] || 1, cu: money(r[cu]) }));
+    } else throw Error('Not a recognised NinjaTrader export. Expected a Period column (Analysis view) or an Exit time column (Trades view).');
+    const bad = tr.filter(x => !isFinite(x.t) || !isFinite(x.p)).length; tr = tr.filter(x => isFinite(x.t) && isFinite(x.p)); if (bad) warn.push(bad + ' rows could not be read and were skipped.');
+    if (!tr.length) throw Error('No readable trades in the file.');
+    tr = tr.map((x, i) => [x, i]).sort((a, b) => a[0].t - b[0].t || (kind === 'period' ? b[1] - a[1] : a[1] - b[1])).map(x => x[0]);
+    let recon = null;
+    if (kind === 'period') {
+      const up = tr.every((x, i) => !i || x.n >= tr[i - 1].n) && tr.length > 1 && tr[tr.length - 1].n > tr[0].n;
+      if (up) { let prev = 0; for (const x of tr) { const k = x.n; x.n = Math.max(1, k - prev); prev = k; } }
+      let cum = 0, worst = 0, any = false; for (const x of tr) { cum += x.p; if (isFinite(x.cu)) { any = true; worst = Math.max(worst, Math.abs(cum - x.cu)); } delete x.cu; }
+      if (any) { recon = worst < 1; if (!recon) warn.push('Net profit does not add up to the cumulative column. Rows may be missing.'); }
+      if (tr.some(x => x.n > 1)) warn.push('Some rows hold more than one trade, so MAE is an average and understates the worst open loss. A Trades export is more accurate.');
+    }
+    if (!tr.some(x => x.mae)) warn.push('No MAE column found. Open-trade risk cannot be estimated for this strategy.');
+    return { kind, order, recon, warn, trades: tr, inst: INST[inst] ? inst : '' };
+  }
+
+  /* ---------- single strategy ---------- */
+  // currency factor and optional stop overlay. Stop is per backtested size, in file currency.
+  const eff = s => s.trades.map(x => { const hit = s.stop > 0 && x.n === 1 && x.mae >= s.stop; return { t: x.t, e: x.e, n: x.n, p: (hit ? -s.stop - x.c : x.p) * s.fx, mae: (hit ? s.stop : x.mae) * s.fx, mfe: x.mfe * s.fx }; });
+  function closedDD(p) { let e = 0, k = 0, d = 0; for (const v of p) { e += v; if (e > k) k = e; if (k - e > d) d = k - e; } return d; }
+  function floatDD1(tr) { let e = 0, k = 0, d = 0; for (const x of tr) { d = Math.max(d, k - (e - x.mae)); e += x.p; k = Math.max(k, e); d = Math.max(d, k - e); } return d; }
+  function moments(r) { const n = r.length, m = mean(r); let a = 0, b = 0, c = 0; for (const v of r) { const d = v - m; a += d * d; b += d ** 3; c += d ** 4; } a /= n; return { skew: a ? b / n / a ** 1.5 : 0, kurt: a ? c / n / a ** 2 : 3 }; }
+  function psr(r, ref = 0) { const s = sd(r); if (!s || r.length < 6) return NaN; const sr = mean(r) / s, { skew, kurt } = moments(r); return Phi((sr - ref) * Math.sqrt(r.length - 1) / Math.sqrt(Math.max(1e-9, 1 - skew * sr + (kurt - 1) / 4 * sr * sr))); }
+  // Bailey and Lopez de Prado. Trial variance is not in the export, so the analytic Sharpe variance is used.
+  function dsr(r, N) { if (N < 2) return psr(r); const s = sd(r); if (!s) return NaN; const sr = mean(r) / s, V = (1 + sr * sr / 2) / (r.length - 1), g = .5772156649; return psr(r, Math.sqrt(V) * ((1 - g) * PhiInv(1 - 1 / N) + g * PhiInv(1 - 1 / (N * Math.E)))); }
+  const mi = t => { const d = new Date(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+  function monthly(tr, a, b) { const v = new Array(Math.max(0, b - a + 1)).fill(0); for (const x of tr) { const i = mi(x.t) - a; if (i >= 0 && i < v.length) v[i] += x.p; } return v; }
+  const sharpe = r => { const s = sd(r); return s ? mean(r) / s * Math.sqrt(12) : 0; };
+  function stats(tr, trials) {
+    const p = tr.map(x => x.p), w = tr.filter(x => x.p > 0), l = tr.filter(x => x.p < 0), gp = sum(w.map(x => x.p)), gl = -sum(l.map(x => x.p));
+    const a = mi(tr[0].t), b = mi(tr[tr.length - 1].t), r = monthly(tr, a, b), net = gp - gl, top = [...p].sort((x, y) => y - x).slice(0, 5);
+    const aw = w.length ? gp / w.length : 0, al = l.length ? gl / l.length : 0;
+    return { rows: tr.length, trades: sum(tr.map(x => x.n)), net, win: w.length / tr.length, pf: gl ? gp / gl : Infinity, avgWin: aw, avgLoss: al, maxLoss: Math.max(0, ...p.map(x => -x)), dd: closedDD(p), fdd: floatDD1(tr), maxMAE: Math.max(...tr.map(x => x.mae)), years: r.length / 12, perYear: net / (r.length / 12), sharpe: sharpe(r), psr: psr(r), dsr: dsr(r, trials), top5: net > 0 ? sum(top) / net : NaN, heat: w.length ? w.filter(x => x.mae > 3 * x.p).length / w.length : 0, beWin: aw + al ? al / (aw + al) : 0, first: tr[0].t, last: tr[tr.length - 1].t, r };
+  }
+  function stopCurve(s, k = 24) {
+    if (!s.trades.some(x => x.mae) || s.trades.some(x => x.n > 1)) return null;
+    const mx = Math.max(...s.trades.map(x => x.mae)), raw = mx / k, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(v => v * mag).find(v => v >= raw), out = [];
+    for (let S = step; S < mx + step; S += step) { const t = eff({ ...s, stop: S }); out.push({ stop: S, net: sum(t.map(x => x.p)), fdd: floatDD1(t), hit: s.trades.filter(x => x.mae >= S).length }); }
+    return out;
+  }
+
+  /* ---------- portfolio ---------- */
+  // Entry times known: a trade overlaps if it is open at t. Unknown: assume it is open for `hold` days before its exit.
+  function holdDays(s, cap) { const t = s.trades; if (t[0].e != null || t.length < 3) return cap; const g = []; for (let i = 1; i < t.length; i++) g.push((t[i].t - t[i - 1].t) / DAY); return Math.min(cap, Math.floor(quant(g, .5) / 2)); }
+  function build(strats, set) {
+    const S = strats.filter(s => s.on && s.trades.length); if (!S.length) return null;
+    const T = S.map(eff); let a = Math.max(...T.map(t => mi(t[0].t))), b = Math.min(...T.map(t => mi(t[t.length - 1].t)));
+    if (set.window) a = Math.max(a, b - set.window * 12 + 1);
+    if (b - a < 5) return { S, short: true };
+    const lo = Date.UTC(Math.floor(a / 12), a % 12, 1), hi = Date.UTC(Math.floor((b + 1) / 12), (b + 1) % 12, 1);
+    const k = set.stress || 1, W = T.map(t => t.filter(x => x.t >= lo && x.t < hi).map(x => k === 1 ? x : { ...x, mae: x.mae * k })), M = W.map(t => monthly(t, a, b));
+    return { S, W, M, a, b, lo, hi, n: S.length, hold: S.map(s => holdDays(s, set.hold)) };
+  }
+  // Closed and estimated floating path for sizes x. Also returns the worst dip inside each month for resampling.
+  function path(B, x) {
+    const ev = []; B.W.forEach((t, i) => t.forEach(q => ev.push([q.t, i, q.p * x[i]]))); ev.sort((p, q) => p[0] - q[0]);
+    const nm = B.b - B.a + 1, low = new Array(nm).fill(0), pts = [[B.lo, 0]]; let E = 0, K = 0, dd = 0, fdd = 0, fAt = null, dAt = null, m0 = -1, base = 0;
+    const ptr = new Array(B.n).fill(0), wt = B.S.map(s => s.trades[0].e != null);
+    const openMAE = t => { let tot = 0; const parts = []; for (let i = 0; i < B.n; i++) { const L = B.W[i]; while (ptr[i] < L.length && L[ptr[i]].t < t) ptr[i]++; let v = 0; if (wt[i]) { for (let j = ptr[i]; j < L.length && j < ptr[i] + 200; j++) if (L[j].e <= t) v += L[j].mae; } else for (let j = ptr[i]; j < L.length && L[j].t <= t + B.hold[i] * DAY; j++) v = Math.max(v, L[j].mae); v *= x[i]; parts.push(v); tot += v; } return [tot, parts]; };
+    let i = 0;
+    while (i < ev.length) {
+      const t = ev[i][0], m = mi(t) - B.a; if (m !== m0) { m0 = m; base = E; }
+      const [o, parts] = openMAE(t), f = E - o; low[m] = Math.min(low[m], f - base); if (K - f > fdd) { fdd = K - f; fAt = { t, parts }; }
+      while (i < ev.length && ev[i][0] === t) E += ev[i++][2];
+      if (E > K) K = E; if (K - E > dd) { dd = K - E; dAt = t; } low[m] = Math.min(low[m], E - base); pts.push([t, E]);
+    }
+    const r = new Array(nm).fill(0); B.M.forEach((v, j) => v.forEach((q, k) => r[k] += q * x[j]));
+    return { pts, r, low, dd, fdd, fAt, dAt, net: E, perYear: E / nm * 12, vol: sd(r) * Math.sqrt(12), sharpe: sharpe(r), worst: Math.min(...r) };
+  }
+  const covm = M => { const n = M.length, T = M[0].length, m = M.map(mean), C = []; for (let i = 0; i < n; i++) { C.push([]); for (let j = 0; j < n; j++) { let s = 0; for (let k = 0; k < T; k++) s += (M[i][k] - m[i]) * (M[j][k] - m[j]); C[i].push(s / (T - 1)); } } return C; };
+  const cormat = M => M.map((a, i) => M.map((b, j) => i === j ? 1 : corr(a, b)));
+  const qf = (w, C) => { let s = 0; for (let i = 0; i < w.length; i++) for (let j = 0; j < w.length; j++) s += w[i] * w[j] * C[i][j]; return s; };
+  // Ledoit-Wolf shrinkage to the identity, on standardised monthly P&L
+  function shrink(M) {
+    const n = M.length, T = M[0].length, Z = M.map(v => { const m = mean(v), s = Math.sqrt(mean(v.map(q => (q - m) ** 2))) || 1; return v.map(q => (q - m) / s); }), R = cormat(M);
+    let d = 0, b = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { d += (R[i][j] - (i === j ? 1 : 0)) ** 2; if (i !== j) for (let k = 0; k < T; k++) b += (Z[i][k] * Z[j][k] - R[i][j]) ** 2 / T / T; }
+    const k = d ? Math.min(1, b / d) : 0; return { C: R.map((r, i) => r.map((v, j) => i === j ? 1 : v * (1 - k))), k };
+  }
+  const norm = w => { const s = sum(w); return s > 0 ? w.map(v => v / s) : w.map(() => 1 / w.length); };
+  function erc(C) { const n = C.length; let y = new Array(n).fill(1); for (let it = 0; it < 400; it++) for (let i = 0; i < n; i++) { let b = 0; for (let j = 0; j < n; j++) if (j !== i) b += C[i][j] * y[j]; y[i] = (-b + Math.sqrt(b * b + 4 * C[i][i] / n)) / (2 * C[i][i]); } return norm(y); }
+  function nn(C, mu) { const n = C.length; const y = new Array(n).fill(0); for (let it = 0; it < 600; it++) for (let i = 0; i < n; i++) { let g = mu[i]; for (let j = 0; j < n; j++) if (j !== i) g -= C[i][j] * y[j]; y[i] = Math.max(0, g / C[i][i]); } return norm(y); }
+  function hrp(C) {
+    const n = C.length; if (n < 2) return [1]; const D = C.map(r => r.map(v => Math.sqrt(Math.max(0, .5 * (1 - v))))), E = D.map(a => D.map(b => Math.sqrt(sum(a.map((v, k) => (v - b[k]) ** 2)))));
+    let cl = C.map((_, i) => [i]); while (cl.length > 1) { let best = [Infinity]; for (let i = 0; i < cl.length; i++) for (let j = i + 1; j < cl.length; j++) { let d = Infinity; for (const p of cl[i]) for (const q of cl[j]) d = Math.min(d, E[p][q]); if (d < best[0]) best = [d, i, j]; } const m = cl[best[1]].concat(cl[best[2]]); cl = cl.filter((_, k) => k !== best[1] && k !== best[2]); cl.push(m); }
+    const w = new Array(n).fill(1), cv = ix => { const iv = norm(ix.map(i => 1 / C[i][i])); return qf(iv, ix.map(i => ix.map(j => C[i][j]))); };
+    const go = ix => { if (ix.length < 2) return; const h = ix.length >> 1, L = ix.slice(0, h), R = ix.slice(h), a = cv(L), b = cv(R), k = 1 - a / (a + b); L.forEach(i => w[i] *= k); R.forEach(i => w[i] *= 1 - k); go(L); go(R); }; go(cl[0]); return norm(w);
+  }
+  function hand(C, g) { const G = [...new Set(g)], w = new Array(C.length).fill(0); for (const k of G) { const ix = g.map((v, i) => v === k ? i : -1).filter(i => i >= 0), e = ix.map(() => 1 / ix.length), dm = Math.min(2.5, 1 / Math.sqrt(qf(e, ix.map(i => ix.map(j => C[i][j]))))); ix.forEach(i => w[i] = dm / ix.length); } return norm(w); }
+  const METHODS = [
+    ['one', 'As backtested', 'Same size for every file. Lets the largest contract dominate.'],
+    ['vol', 'Equal volatility', 'Each strategy gets the same monthly P&L volatility. Ignores correlation.'],
+    ['hand', 'Asset-class groups', 'Equal risk to each asset class, then equal risk inside it, with a diversification multiplier. Needs the least estimation.'],
+    ['erc', 'Equal risk contribution', 'Every strategy adds the same share of portfolio volatility after correlation.'],
+    ['hrp', 'Hierarchical risk parity', 'Clusters similar strategies and splits risk down the tree.'],
+    ['div', 'Maximum diversification', 'Lowest variance once strategies are scaled to equal volatility.'],
+    ['tail', 'Equal open-loss risk', 'Sizes by the average of the five worst open losses (MAE). Suits strategies that hold through deep heat.'],
+    ['msr', 'Maximum Sharpe', 'Uses past returns, halfway shrunk to the average. The method most exposed to overfitting.']
+  ];
+  // Returns relative sizes (contracts, arbitrary scale)
+  function weights(id, M, tail, groups) {
+    const n = M.length, v = M.map(r => sd(r) || Infinity), C = shrink(M).C; let w;
+    if (id === 'one') return new Array(n).fill(1);
+    if (id === 'tail') return tail.map(q => q > 0 ? 1 / q : 0);
+    if (id === 'vol') w = new Array(n).fill(1 / n); if (id === 'hand') w = hand(C, groups); if (id === 'erc') w = erc(C); if (id === 'hrp') w = hrp(C); if (id === 'div') w = nn(C, new Array(n).fill(1));
+    if (id === 'msr') { const s = M.map((r, i) => mean(r) / v[i] || 0), a = mean(s); w = nn(C, s.map(q => Math.max(0, (q + a) / 2))); }
+    return w.map((q, i) => q / v[i]);
+  }
+  const tailOf = tr => { const a = tr.map(x => x.mae).sort((p, q) => q - p).slice(0, 5); return mean(a); };
+  const methodSizes = (id, B) => weights(id, B.M, B.W.map(tailOf), B.S.map(s => s.cls));
+  // Expanding window: fit on the past only, hold 12 months, refit. Each fit scaled to the same trailing volatility.
+  function walk(B, min = 60) {
+    const T = B.M[0].length; if (T < min + 24 || B.n < 2) return null; const out = {};
+    for (const [id] of METHODS) { const r = []; for (let t = min; t < T; t += 12) { const tr = B.M.map(v => v.slice(0, t)), cut = Date.UTC(Math.floor((B.a + t) / 12), (B.a + t) % 12, 1), tl = B.W.map(w => tailOf(w.filter(x => x.t < cut))); let x = weights(id, tr, tl, B.S.map(s => s.cls)); const p = tr[0].map((_, k) => sum(x.map((q, i) => q * tr[i][k]))), s = sd(p) * Math.sqrt(12) || 1; x = x.map(q => q / s); for (let k = t; k < Math.min(T, t + 12); k++) r.push(sum(x.map((q, i) => q * B.M[i][k]))); } out[id] = { sharpe: sharpe(r), dd: closedDD(r), vol: sd(r) * Math.sqrt(12), r }; }
+    return { out, months: T - min, start: B.a + min };
+  }
+  // Block bootstrap of whole portfolio months: keeps strategies' joint behaviour. cut removes that share of average profit.
+  function monte(P, { years = 5, sims = 2000, block = 3, cut = .5, seed = 7 } = {}) {
+    const T = P.r.length, H = years * 12, R = rng(seed), g = mean(P.r) * cut, dds = [], cds = [], ends = [], grid = Array.from({ length: H + 1 }, () => new Float64Array(sims));
+    for (let s = 0; s < sims; s++) { let E = 0, K = 0, d = 0, c = 0, j = 0; for (let h = 0; h < H; h++) { if (h % block === 0) j = Math.floor(R() * T); const k = (j + h % block) % T; d = Math.max(d, K - (E + P.low[k])); E += P.r[k] - g; if (E > K) K = E; d = Math.max(d, K - E); c = Math.max(c, K - E); grid[h + 1][s] = E; } dds.push(d); cds.push(c); ends.push(E); }
+    return { dds, cds, ends, p50: quant(dds, .5), p95: quant(dds, .95), p99: quant(dds, .99), c95: quant(cds, .95), loss: ends.filter(v => v < 0).length / sims, fan: grid.map(v => [.05, .25, .5, .75, .95].map(q => quant(v, q))), breach: L => dds.filter(v => v >= L).length / sims };
+  }
+  function size(B, base, set) {
+    const P = path(B, base), mc = monte(P, { cut: set.cut, years: set.years || 5 }), L = set.capital * set.ddLimit, V = set.capital * set.volTarget;
+    const lim = [['Worst historical open drawdown', P.fdd, L], ['Simulated drawdown, 95th percentile', mc.p95, L], ['Yearly volatility target', P.vol, V]].map(([n, u, c]) => ({ n, k: u > 0 ? c / u : Infinity })).sort((a, b) => a.k - b.k);
+    const exact = base.map(v => v * lim[0].k), x = exact.map((v, i) => { const q = B.S[i].step || 1; return +(Math.floor(v / q + 1e-9) * q).toFixed(4); }); return { exact, x, bind: lim[0].n, lim };
+  }
+  function hyper(n, a, b, k) { const lf = m => { let s = 0; for (let i = 2; i <= m; i++) s += Math.log(i); return s; }, C = (p, q) => q < 0 || q > p ? -Infinity : lf(p) - lf(q) - lf(p - q); let s = 0; for (let i = k; i <= Math.min(a, b); i++) s += Math.exp(C(a, i) + C(n - a, b - i) - C(n, b)); return Math.min(1, s); }
+  function pairs(B) {
+    const out = [], agg = (v, h) => { const n = Math.floor(v.length / h), o = []; const st = v.length - n * h; for (let i = 0; i < n; i++) o.push(sum(v.slice(st + i * h, st + i * h + h))); return o; };
+    for (let i = 0; i < B.n; i++) for (let j = i + 1; j < B.n; j++) { const a = B.M[i], b = B.M[j], T = a.length, la = a.filter(v => v < 0).length, lb = b.filter(v => v < 0).length, both = a.filter((v, k) => v < 0 && b[k] < 0).length, r = corr(a, b), z = Math.atanh(Math.max(-.999, Math.min(.999, r))), e = 1.96 / Math.sqrt(Math.max(1, T - 3)); out.push({ i, j, r, lo: Math.tanh(z - e), hi: Math.tanh(z + e), h: [1, 3, 6, 12].map(h => corr(agg(a, h), agg(b, h))), la, lb, both, exp: la * lb / T, T, p: hyper(T, la, lb, both) }); }
+    return out;
+  }
+  function contrib(B, x) {
+    const C = covm(B.M), v = qf(x, C), s = Math.sqrt(v), P = B.M[0].map((_, k) => sum(x.map((q, i) => q * B.M[i][k])));
+    const rows = x.map((q, i) => { const rest = P.map((p, k) => p - q * B.M[i][k]), rho = corr(B.M[i], rest), sr = sharpe(B.M[i]), sx = sharpe(rest); return { risk: v ? q * sum(C[i].map((c, j) => c * x[j])) / v : 0, sr, rho, without: sx, hurdle: B.n > 1 ? sx * rho : 0 }; });
+    const dr = s ? sum(x.map((q, i) => q * Math.sqrt(C[i][i]))) / s : 1; return { rows, dr, bets: dr * dr };
+  }
+
+  /* ---------- simulated demo, clearly labelled ---------- */
+  function demo() {
+    const R = rng(42), N = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R()), spec = [['DEMO ES dip buyer', 9, .78, 1500, 4200, .8, 5], ['DEMO GC trend', 12, .4, 4200, 1600, 0, 15], ['DEMO CL breakout', 14, .42, 2900, 1500, .1, 8], ['DEMO ZN mean reversion', 16, .68, 520, 750, -.2, 5], ['DEMO 6E momentum', 11, .44, 1700, 950, 0, 9]];
+    const st = Date.UTC(2012, 0, 3, 21), mk = Array.from({ length: 180 }, () => N()), f = v => (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2), d = t => { const q = new Date(t), z = v => String(v).padStart(2, '0'); return z(q.getUTCDate()) + '/' + z(q.getUTCMonth() + 1) + '/' + q.getUTCFullYear() + ' 9:00 PM'; };
+    return spec.map(([name, py, w, aw, al, beta]) => { const L = []; let t = st, cum = 0, i = 0; while (true) { t += Math.max(2, Math.round((365 / py) * (.4 + 1.2 * R()))) * DAY; if (t > Date.UTC(2026, 10, 27)) break; const m = mk[mi(t) - 2012 * 12] || 0, win = R() < w + beta * .16 * m, p = Math.round((win ? aw : -al) * Math.exp(.6 * N() - .18)) - 5, mae = Math.round(win ? al * .5 * R() * (1 + w) : -p + al * .4 * R()), mfe = Math.max(p, 0) + Math.round(aw * .3 * R()); cum += p; L.push([d(t), ++i, f(cum), f(p), 'n/a', 'n/a', '$5.00', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', 'n/a', f(mae), f(mfe), f(mfe - p), 'n/a', ''].join(',')); } return { name, csv: 'Period,#,Cum. net profit,Net profit,Gross profit,Gross loss,Commission,Cum. max. drawdown,Max. drawdown,% Win,Avg. trade,Avg. winner,Avg. loser,Lrg. winner,Lrg. loser,MTR,Avg. MAE,Avg. MFE,Avg. ETD,% Trade,\n' + L.reverse().join('\n') + '\n' }; });
+  }
+  return { DAY, sum, mean, sd, quant, corr, Phi, PhiInv, INST, CLASSES, METHODS, guess, money, dates, parse, eff, closedDD, floatDD1, psr, dsr, sharpe, stats, stopCurve, build, path, cormat, shrink, erc, hrp, hand, nn, weights, methodSizes, walk, monte, size, pairs, contrib, demo, mi };
+})();
+if (typeof module !== 'undefined') module.exports = AP;
+</script>
+<script>
+(() => {
+  const $ = q => document.querySelector(q), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const DEF = { capital: 100000, ddLimit: .2, volTarget: .15, cut: .5, stress: 1, hold: 10, window: 0, trials: 20, years: 5, cur: '$', theme: '', cs: 1, cr: .1 };
+  let st = { strats: [], set: { ...DEF } }, tab = 'overview', pick = 0, C = null, method = 'hand', charts = [];
+  const cv = n => 'var(--s' + n + ')', col = s => s.slot > 8 ? cv(0) : cv(s.slot);
+  const M = (v, d = 0) => (v < -.5 ? '-' : '') + st.set.cur + Math.abs(v).toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: d });
+  const K = v => { const a = Math.abs(v), s = v < 0 ? '-' : ''; return s + st.set.cur + (a >= 1e6 ? +(a / 1e6).toFixed(2) + 'm' : a >= 1e3 ? +(a / 1e3).toFixed(1) + 'k' : +a.toFixed(0)); };
+  const pc = (v, d = 0) => isFinite(v) ? (v * 100).toFixed(d) + '%' : 'n/a', n2 = v => isFinite(v) ? v.toFixed(2) : v === Infinity ? 'no losses' : 'n/a', D = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }), MY = m => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m % 12] + ' ' + Math.floor(m / 12), pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const say = t => { const m = $('#msg'); m.textContent = t; m.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => m.hidden = true, 5500); };
+
+  /* storage: IndexedDB in this browser only */
+  const db = f => new Promise((ok, no) => { try { const r = indexedDB.open('algopro', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = no; r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'), q = f(t.objectStore('kv')); t.oncomplete = () => { ok(q.result); r.result.close(); }; t.onerror = no; }; } catch (e) { no(e); } });
+  let sv; const save = () => { clearTimeout(sv); sv = setTimeout(() => db(o => o.put(st, 'state')).catch(() => { if (!save.w) say('This browser blocks local storage. Use Save project to keep your work.'); save.w = 1; }), 250); };
+
+  /* ---------- charts ---------- */
+  const tip = $('#tip'), show = (e, h) => { tip.innerHTML = h; tip.hidden = false; const r = tip.getBoundingClientRect(); tip.style.left = Math.max(6, Math.min(innerWidth - r.width - 6, e.clientX + 14)) + 'px'; tip.style.top = Math.max(6, e.clientY - r.height - 12) + 'px'; }, hide = () => tip.hidden = true;
+  const ticks = (a, b, n = 5) => { if (a === b) b = a + 1; const r = (b - a) / n, m = 10 ** Math.floor(Math.log10(r)), s = [1, 2, 2.5, 5, 10].map(v => v * m).find(v => v >= r * .999), o = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + s * 1e-6; v += s) o.push(Math.abs(v) < s * 1e-9 ? 0 : v); return o; };
+  let cid = 0;
+  function chart(title, sub, spec) { const id = 'c' + ++cid; charts.push([id, spec]); const lg = spec.legend !== false && spec.series && spec.series.length > 1 ? '<div class="lg">' + spec.series.map(s => `<span><i class="${spec.type === 'dots' ? 'd' : ''}" style="background:${s.color}"></i>${esc(s.name)}</span>`).join('') + '</div>' : ''; return `<section class="card"><div class="hd"><div><h3>${title}</h3><p class="sub">${sub}</p></div><button class="txt" data-table="${id}" aria-expanded="false">Table</button></div>${lg}<div class="plot" id="${id}"></div><div class="dt" id="${id}t" hidden></div></section>`; }
+  function draw() { for (const [id, s] of charts) { const el = document.getElementById(id); if (el && el.clientWidth) RD[s.type](el, s); } }
+  const yearTicks = (a, b, n) => { const y0 = new Date(a).getUTCFullYear() + 1, y1 = new Date(b).getUTCFullYear(), s = Math.max(1, Math.ceil((y1 - y0 + 1) / n)), o = []; for (let y = y0; y <= y1; y += s) o.push(Date.UTC(y, 0, 1)); return o; };
+  const RD = {
+    line(el, s) {
+      const w = el.clientWidth, h = s.h || 280, L = 58, R = 12, T = 10, B = 26 + (s.xl ? 16 : 0), all = s.series.flatMap(q => q.pts).concat((s.bands || []).flatMap(b => b.flatMap(p => [[p[0], p[1]], [p[0], p[2]]]))), xs = all.map(p => p[0]), ys = all.map(p => p[1]).concat(s.refs ? s.refs.map(r => r.y) : []);
+      let x0 = Infinity, x1 = -Infinity, y0 = s.zero === false ? Infinity : 0, y1 = s.zero === false ? -Infinity : 0; xs.forEach(v => { x0 = Math.min(x0, v); x1 = Math.max(x1, v); }); ys.forEach(v => { y0 = Math.min(y0, v); y1 = Math.max(y1, v); }); const yt = ticks(y0, y1); if (yt.at(-1) < y1) y1 += (y1 - y0) * .04;
+      const X = v => L + (v - x0) / (x1 - x0 || 1) * (w - L - R), Y = v => T + (y1 - v) / (y1 - y0 || 1) * (h - T - B), xt = s.time ? yearTicks(x0, x1, w / 70) : ticks(x0, x1, Math.max(3, w / 90)), xf = s.time ? v => new Date(v).getUTCFullYear() : s.xf || (v => v);
+      const P = q => q.map((p, i) => (i ? s.step ? 'H' + X(p[0]).toFixed(1) + 'V' + Y(p[1]).toFixed(1) : 'L' + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1) : 'M' + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1))).join('');
+      el.innerHTML = `<svg height="${h}" role="img" aria-label="${esc(s.aria || 'Line chart')}">` + yt.map(v => `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(${v === 0 ? '--ink2' : '--grid'})" stroke-width="1"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${s.yf(v)}</text>`).join('') + xt.map(v => `<text x="${X(v)}" y="${h - B + 18}" text-anchor="middle">${xf(v)}</text>`).join('') + (s.xl ? `<text x="${(L + w - R) / 2}" y="${h - 4}" text-anchor="middle">${s.xl}</text>` : '')
+        + (s.bands || []).map((b, i) => `<path d="M${b.map(p => X(p[0]) + ' ' + Y(p[1])).join('L')}L${[...b].reverse().map(p => X(p[0]) + ' ' + Y(p[2])).join('L')}Z" fill="var(--s1)" opacity="${i ? .22 : .13}"/>`).join('') + (s.refs || []).map(r => `<line x1="${L}" x2="${w - R}" y1="${Y(r.y)}" y2="${Y(r.y)}" stroke="var(--crit)" stroke-width="1.5" stroke-dasharray="5 4"/><text class="k" x="${w - R}" y="${Y(r.y) - 5}" text-anchor="end">${r.t}</text>`).join('')
+        + s.series.map(q => `<path d="${P(q.pts)}" fill="none" stroke="${q.color}" stroke-width="${q.w || 2}" stroke-linejoin="round"/>`).join('') + `<g class="x"></g><rect x="${L}" y="0" width="${Math.max(0, w - L - R)}" height="${h - B}" fill="transparent"/></svg>`;
+      const g = el.querySelector('.x'), at = (q, x) => { let lo = 0, hi = q.length - 1; if (x < q[0][0]) return null; while (lo < hi) { const m = (lo + hi + 1) >> 1; q[m][0] <= x ? lo = m : hi = m - 1; } return !s.step && lo < q.length - 1 && q[lo + 1][0] - x < x - q[lo][0] ? q[lo + 1] : q[lo]; };
+      const r = el.querySelector('rect'); r.onpointermove = e => { const bx = el.getBoundingClientRect(), x = x0 + (e.clientX - bx.left - L) / (w - L - R) * (x1 - x0), v = s.series.map(q => [q, at(q.pts, x)]).filter(q => q[1]); if (!v.length) return; g.innerHTML = `<line x1="${X(x)}" x2="${X(x)}" y1="${T}" y2="${h - B}" stroke="var(--ink2)" stroke-width="1"/>` + v.map(([q, p]) => `<circle cx="${s.step ? X(x) : X(p[0])}" cy="${Y(p[1])}" r="4.5" fill="${q.color}" stroke="var(--surface)" stroke-width="2"/>`).join(''); show(e, `<b>${s.time ? D(x) : s.xt ? s.xt(v[0][1][0]) : xf(v[0][1][0])}</b><br>` + v.map(([q, p]) => `<i style="background:${q.color}"></i>${esc(q.name)}: ${s.yf(p[1])}`).join('<br>')); }; r.onpointerleave = () => { g.innerHTML = ''; hide(); };
+    },
+    bars(el, s) {
+      const w = el.clientWidth, h = s.h || 230, L = 58, R = 10, T = 12, B = 26 + (s.xl ? 16 : 0), d = s.data, y0 = Math.min(0, ...d.map(q => q.v)), y1 = Math.max(0, ...d.map(q => q.v)), Y = v => T + (y1 - v) / (y1 - y0 || 1) * (h - T - B), bw = (w - L - R) / d.length, ev = Math.max(1, Math.ceil(d.length / ((w - L) / (s.lw || 44))));
+      el.innerHTML = `<svg height="${h}" role="img" aria-label="${esc(s.aria || 'Bar chart')}">` + ticks(y0, y1, 4).map(v => `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(${v ? '--grid' : '--ink2'})"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${s.yf(v)}</text>`).join('') + d.map((q, i) => { const a = Y(Math.max(0, q.v)), b = Y(Math.min(0, q.v)), bh = b - a, x = L + i * bw + 1, W = Math.min(46, Math.max(1, bw - 2)), xx = x + (bw - 2 - W) / 2, r = Math.min(4, W / 2, bh); const p = bh < .5 ? '' : q.v >= 0 ? `M${xx} ${b}V${a + r}Q${xx} ${a} ${xx + r} ${a}H${xx + W - r}Q${xx + W} ${a} ${xx + W} ${a + r}V${b}Z` : `M${xx} ${a}V${b - r}Q${xx} ${b} ${xx + r} ${b}H${xx + W - r}Q${xx + W} ${b} ${xx + W} ${b - r}V${a}Z`; return `<path d="${p}" fill="${q.c || 'var(--s1)'}"/>` + (i % ev ? '' : `<text x="${L + i * bw + bw / 2}" y="${h - B + 18}" text-anchor="middle">${q.k}</text>`) + `<rect data-i="${i}" x="${L + i * bw}" y="${T}" width="${bw}" height="${h - T - B}" fill="transparent"/>`; }).join('') + (s.xl ? `<text x="${(L + w - R) / 2}" y="${h - 4}" text-anchor="middle">${s.xl}</text>` : '') + '</svg>';
+      el.querySelectorAll('rect').forEach(r => { const q = d[r.dataset.i]; r.onpointermove = e => show(e, `<b>${q.t || q.k}</b><br>${s.tf ? s.tf(q) : s.yf(q.v)}`); r.onpointerleave = hide; });
+    },
+    dots(el, s) {
+      const w = el.clientWidth, h = s.h || 300, L = 62, R = 14, T = 12, B = 44, all = s.series.flatMap(q => q.pts), xm = Math.max(1, ...all.map(p => p.x)), y0 = Math.min(0, ...all.map(p => p.y)), y1 = Math.max(0, ...all.map(p => p.y)), X = v => L + v / xm * (w - L - R), Y = v => T + (y1 - v) / (y1 - y0 || 1) * (h - T - B);
+      el.innerHTML = `<svg height="${h}" role="img" aria-label="${esc(s.aria)}">` + ticks(y0, y1).map(v => `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(${v ? '--grid' : '--ink2'})"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${s.yf(v)}</text>`).join('') + ticks(0, xm, w / 100).map(v => `<text x="${X(v)}" y="${h - B + 18}" text-anchor="middle">${s.yf(v)}</text>`).join('') + `<text x="${(L + w) / 2}" y="${h - 4}" text-anchor="middle">${s.xl}</text>` + s.series.map((q, k) => q.pts.map((p, i) => `<circle data-k="${k}" data-i="${i}" cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" fill="${q.color}" stroke="var(--surface)" stroke-width="1.5"/>`).join('')).join('') + '</svg>';
+      el.onpointermove = e => { let bst = 324, hit; const b = el.getBoundingClientRect(); for (const q of s.series) for (const p of q.pts) { const d2 = (X(p.x) - e.clientX + b.left) ** 2 + (Y(p.y) - e.clientY + b.top) ** 2; if (d2 < bst) { bst = d2; hit = p; } } hit ? show(e, hit.t) : hide(); }; el.onpointerleave = hide;
+    },
+    meter(el, s) {
+      const w = el.clientWidth, rh = 46, h = s.data.length * rh + 26, mx = Math.max(s.limit, ...s.data.map(d => d.v)) * 1.08 || 1, X = v => v / mx * (w - 8);
+      el.innerHTML = `<svg height="${h}" role="img" aria-label="Drawdown measures against the limit">` + s.data.map((d, i) => `<text class="k" x="0" y="${i * rh + 34}">${d.k}: ${M(d.v)}</text><path d="M0 ${i * rh + 40}h${Math.max(0, X(d.v) - 4)}q4 0 4 4v6q0 4 -4 4H0Z" fill="${d.v > s.limit ? 'var(--crit)' : 'var(--s1)'}"/>`).join('') + s.data.map((d, i) => `<line x1="${X(s.limit)}" x2="${X(s.limit)}" y1="${i * rh + 37}" y2="${i * rh + 57}" stroke="var(--ink)" stroke-width="2.5"/>`).join('') + `<text class="k" x="${X(s.limit) + (X(s.limit) > w - 150 ? 2 : -1)}" y="13" text-anchor="${X(s.limit) > w - 150 ? 'end' : 'start'}">Your limit: ${M(s.limit)}</text></svg>`;
+      el.querySelector('svg').setAttribute('height', h + 14);
+    }
+  };
+  function table(s) { const f = s.time ? D : s.xt || s.xf || (v => v); let hd, r; if (s.type === 'line') { const k = [...new Set(s.series.flatMap(q => q.pts.map(p => p[0])))].sort((a, b) => a - b), mp = s.series.map(q => new Map(q.pts)); hd = [s.time ? 'Date' : s.xl || 'x', ...s.series.map(q => q.name)]; r = k.map(x => [f(x), ...mp.map(m => m.has(x) ? s.yf(m.get(x)) : '')]); } else if (s.type === 'dots') { hd = ['Exit', 'Worst open loss', 'Result']; r = s.series.flatMap(q => q.pts).sort((a, b) => a.d - b.d).map(p => [D(p.d), s.yf(p.x), s.yf(p.y)]); } else { hd = [s.xl || '', 'Value']; r = s.data.map(q => [q.t || q.k, s.type === 'meter' ? M(q.v) : s.tf ? s.tf(q) : s.yf(q.v)]); } return tbl(hd.map(esc), r.map(q => q.map(v => esc(v)))); }
+  const tbl = (h, r, cls = []) => `<div class="tw"><table><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map((x, i) => `<tr class="${cls[i] || ''}">${x.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const kp = a => '<div class="kp">' + a.map(([k, v, s]) => `<div><span>${k}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`).join('') + '</div>';
+  const nm = s => `<span class="sw" style="background:${col(s)}"></span>${esc(s.name)}`;
+  const units = (s, x) => { const i = AP.INST[s.inst]; if (!i || i[1] === 1) return ''; const u = x / i[1]; return Math.abs(u - Math.round(u)) < 1e-6 && u > 0 ? `${Math.round(u)} ${i[2]}` : ''; };
+
+  /* ---------- compute ---------- */
+  function calc() {
+    const s = st.set, B = AP.build(st.strats, s); if (!B) return C = null; if (B.short) return C = { B, short: true };
+    const x = B.S.map(q => q.size), P = AP.path(B, x), mc = AP.monte(P, { cut: s.cut, years: s.years });
+    C = { B, x, P, mc, L: s.capital * s.ddLimit, ct: AP.contrib(B, x), pr: AP.pairs(B), stat: B.S.map(q => AP.stats(AP.eff(q), s.trials)) }; C.need = Math.max(P.fdd, mc.p95); return C;
+  }
+  const ICON = { crit: '<svg width="20" height="20" viewBox="0 0 20 20" aria-label="Problem"><path d="M6 1h8l5 5v8l-5 5H6l-5-5V6Z" fill="var(--crit)"/><path d="M10 5v6M10 14v1" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>', warn: '<svg width="20" height="20" viewBox="0 0 20 20" aria-label="Caution"><path d="M10 1.5 19 18H1Z" fill="var(--warn)"/><path d="M10 7v5M10 15v.5" stroke="#191919" stroke-width="2" stroke-linecap="round"/></svg>', good: '<svg width="20" height="20" viewBox="0 0 20 20" aria-label="Pass"><circle cx="10" cy="10" r="9" fill="var(--good)"/><path d="m6 10 3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>' };
+  function findings() {
+    const { B, P, L, pr, stat, ct } = C, s = st.set, F = [], add = (l, h, b) => F.push([l, h, b]);
+    const fd = P.fdd; if (P.fAt && fd > L) add('crit', `Open losses would have broken your limit`, `Around ${D(P.fAt.t)} the estimated equity low was ${M(fd)} below the peak. Your limit is ${M(L)}. The closed-trade curve shows only ${M(P.dd)}.`); else add('good', 'Open losses stayed inside your limit', `The worst estimated drawdown including open trades is ${M(fd)} against a limit of ${M(L)}.`);
+    B.S.forEach((q, i) => { const a = stat[i]; if (a.maxMAE > 1.5 * a.maxLoss && a.maxMAE > 0) add('warn', `${esc(q.name)} holds through losses far larger than it books`, `Worst open loss ${M(a.maxMAE)}, worst closed loss ${M(a.maxLoss)}. A trade that recovered in the past may not recover next time, and margin is called on the open loss.`); });
+    pr.forEach(p => { const a = B.S[p.i], b = B.S[p.j]; if (p.both >= 3 && p.p < .05) add(p.both > 2 * p.exp ? 'crit' : 'warn', `${esc(a.name)} and ${esc(b.name)} lose together`, `They shared ${p.both} losing months. Independent strategies with the same loss counts would share about ${p.exp.toFixed(1)}. Independent strategies would overlap this much ${p.p < .001 ? 'less than 0.1%' : pc(p.p, 1)} of the time.`); });
+    const cl = [...new Set(B.S.map(q => q.cls))]; if (cl.length === 1) add('crit', `Everything trades one asset class: ${cl[0].toLowerCase()}`, 'One market shock hits every strategy at once. More strategies in the same class will do little for the worst case.'); else if (cl.length < 4) add('warn', `Only ${cl.length} asset classes covered`, 'See Next strategy for the gaps.'); else add('good', `${cl.length} asset classes covered`, 'Check the shared losing months in Overlap before relying on it.');
+    if (B.n > 1) { const mx = ct.rows.reduce((a, r, i) => r.risk > ct.rows[a].risk ? i : a, 0); if (ct.rows[mx].risk > 1.5 / B.n && ct.rows[mx].risk > .4) add('warn', `${esc(B.S[mx].name)} supplies ${pc(ct.rows[mx].risk)} of the risk`, 'At these sizes the portfolio mostly behaves like this one strategy. Sizing offers balanced alternatives.'); ct.rows.forEach((r, i) => { if (r.sr <= r.hurdle) add('warn', `${esc(B.S[i].name)} does not improve the portfolio`, `Its Sharpe of ${n2(r.sr)} is below the ${n2(r.hurdle)} needed at its correlation with the rest.`); }); }
+    B.S.forEach((q, i) => { const a = stat[i]; if (a.dsr < .95) add('warn', `${esc(q.name)} could be a lucky pick`, `Allowing for about ${s.trials} versions tried, its deflated Sharpe score is ${pc(a.dsr, 1)}. The usual bar is 95%.`); if (a.trades < 100) add('warn', `${esc(q.name)} has only ${a.trades} trades`, `That is ${(a.trades / a.years).toFixed(1)} a year over ${a.years.toFixed(0)} years. Win rate and loss size are loosely known.`); if (/^(F?DAX|FDX|FESX|FGBL)/.test(q.inst || '') && q.fx === 1 && s.cur !== '€') add('warn', `Check the currency of ${esc(q.name)}`, 'This contract settles in euros. If NinjaTrader did not convert the export, set its currency factor to the EUR rate in Strategies.'); if (q.warn && q.warn.length) add('warn', `Import note for ${esc(q.name)}`, esc(q.warn.join(' '))); });
+    const o = { crit: 0, warn: 1, good: 2 }; return F.sort((a, b) => o[a[0]] - o[b[0]]).map(f => `<div class="find">${ICON[f[0]]}<div><b>${f[1]}</b><p>${f[2]}</p></div></div>`).join('');
+  }
+  const eq = (tr, x, a, b) => { let e = 0; return [[a, 0], ...tr.map(q => [q.t, e += q.p * x])]; };
+  const top8 = B => B.S.map((s, i) => [s, i]).filter(q => q[0].slot <= 8);
+
+  /* ---------- views ---------- */
+  const V = {
+    overview() {
+      const { B, x, P, mc, L, ct } = C, s = st.set, ok = C.need <= L, dd = []; let k = 0; P.pts.forEach(p => { k = Math.max(k, p[1]); dd.push([p[0], p[1] - k]); });
+      return `<p class="lede">${ok ? `This sizing needs about ${M(C.need)} of drawdown room, inside your ${M(L)} limit.` : `This sizing needs about ${M(C.need)} of drawdown room. Your limit is ${M(L)}.`}</p><p class="sub">${pl(B.n, 'strategy').replace('strategys', 'strategies')}, ${MY(B.a)} to ${MY(B.b)}, the period all of them cover. Fixed size, no compounding.</p>`
+        + kp([['Average yearly profit', M(P.perYear), pc(P.perYear / s.capital, 1) + ' of capital'], ['Sharpe ratio', n2(P.sharpe), 'monthly, no risk-free rate'], ['Yearly volatility', pc(P.vol / s.capital, 1), 'of capital'], ['Worst month, closed', M(P.worst)], ['Independent bets', n2(ct.bets), `out of ${B.n}`]])
+        + chart('Drawdown against your limit', `Closed trades, estimated lows with trades still open, and a ${s.years}-year simulation with ${pc(s.cut)} of the average profit removed.`, { type: 'meter', limit: L, data: [{ k: 'Closed trades only', v: P.dd }, { k: 'Including open losses' + (s.stress !== 1 ? ` × ${s.stress}` : ''), v: P.fdd }, { k: 'Simulated, 95th percentile', v: mc.p95 }] })
+        + `<section class="card"><h3>What needs attention</h3>${findings()}</section>`
+        + chart('Cumulative profit', 'At current sizes, by exit date.', { type: 'line', time: 1, step: 1, h: 320, yf: K, series: [...(B.n > 1 ? [{ name: 'Portfolio', color: 'var(--ink)', w: 2.5, pts: P.pts }] : []), ...top8(B).map(([q, i]) => ({ name: q.name, color: col(q), pts: eq(B.W[i], x[i], B.lo) }))] })
+        + chart('Closed drawdown', 'Distance below the previous equity peak. Open losses are excluded here.', { type: 'line', time: 1, step: 1, h: 180, yf: K, series: [{ name: 'Drawdown', color: 'var(--s1)', pts: dd }] });
+    },
+    strategies() {
+      const S = st.strats, ed = S.map((s, i) => [`<input type="text" data-e="name" data-i="${i}" value="${esc(s.name)}" aria-label="Name">`, `<select data-e="inst" data-i="${i}" aria-label="Instrument"><option value="">Not set</option>${Object.keys(AP.INST).map(k => `<option ${k === s.inst ? 'selected' : ''}>${k}</option>`).join('')}</select>`, `<select data-e="cls" data-i="${i}" aria-label="Asset class">${AP.CLASSES.map(k => `<option ${k === s.cls ? 'selected' : ''}>${k}</option>`).join('')}</select>`, ...['fx', 'step', 'stop'].map(k => `<input type="number" step="any" min="0" data-e="${k}" data-i="${i}" value="${s[k]}" aria-label="${k}">`), `${s.trades.length}`, `<button class="txt" data-del="${i}">Remove</button>`]);
+      const top = `<section class="card"><h3>Strategy settings</h3><p class="sub">Currency factor converts the file to your account currency. Smallest step is the smallest tradable size as a share of the backtested contract. Test stop caps each trade at that loss, in file currency.</p>${tbl(['Name', 'Instrument', 'Asset class', 'Currency factor', 'Smallest step', 'Test stop (0 = none)', 'Rows', ''], ed)}</section>`;
+      pick = Math.min(pick, S.length - 1); const s = S[pick], t = AP.eff(s), a = AP.stats(t, st.set.trials), yr = {}; t.forEach(q => { const y = new Date(q.t).getUTCFullYear(); yr[y] = (yr[y] || 0) + q.p; }); const ys = []; for (let y = new Date(a.first).getUTCFullYear(); y <= new Date(a.last).getUTCFullYear(); y++) ys.push({ k: y, v: yr[y] || 0, c: (yr[y] || 0) < 0 ? 'var(--s8)' : 'var(--s1)' });
+      const sc = AP.stopCurve(s), dot = f => t.filter(f).map(q => ({ x: q.mae, y: q.p, d: q.t, t: `<b>${D(q.t)}</b><br>Result ${M(q.p)}<br>Worst open loss ${M(q.mae)}` }));
+      return top + `<label class="fld" style="max-width:320px"><span>Examine</span><select id="pick">${S.map((q, i) => `<option value="${i}" ${i === pick ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></label><p class="sub">Whole file, ${D(a.first)} to ${D(a.last)}, at the backtested size.${s.recon ? ' Net profit matches the cumulative column.' : ''}</p>`
+        + kp([['Net profit', M(a.net), M(a.perYear) + ' a year'], ['Trades', a.trades, (a.trades / a.years).toFixed(1) + ' a year'], ['Win rate', pc(a.win), pc(a.beWin) + ' needed to break even'], ['Profit factor', n2(a.pf)], ['Sharpe ratio', n2(a.sharpe)], ['Closed drawdown', M(a.dd)], ['Drawdown with open losses', M(a.fdd)], ['Profit from best 5 rows', pc(a.top5)], ['Deflated Sharpe score', a.dsr > .999 ? 'over 99.9%' : pc(a.dsr, 1), `${st.set.trials} versions tried, 95% is the bar`]])
+        + '<div class="g2">' + chart('Profit by year', 'By exit date. Years without trades show zero.', { type: 'bars', yf: K, data: ys }) + chart('Open loss against final result', 'Each dot is one row of the export. Dots far right with a small gain needed a deep recovery.', { type: 'dots', yf: K, xl: 'Worst open loss during the trade', aria: 'Scatter of worst open loss and trade result', series: [{ name: 'Winners', color: 'var(--s1)', pts: dot(q => q.p >= 0) }, { name: 'Losers', color: 'var(--s2)', pts: dot(q => q.p < 0) }] }) + '</div>'
+        + (sc ? chart('What a hard stop would have done', 'Replays every trade using its MAE. No slippage, gaps or re-entries, so real results would be worse. Picking the best point here is curve fitting; look for a wide flat region.', { type: 'line', yf: K, xf: K, xl: 'Stop distance, in file currency', xt: v => 'Stop at ' + K(v), series: [{ name: 'Net profit', color: 'var(--s1)', pts: sc.map(q => [q.stop, q.net]) }, { name: 'Drawdown with open losses', color: 'var(--s2)', pts: sc.map(q => [q.stop, q.fdd]) }] }) : '<p class="sub">The stop test needs MAE and one trade per row.</p>');
+    },
+    overlap() {
+      const { B, pr } = C; if (B.n < 2) return '<p class="lede">Overlap needs at least two active strategies.</p><p class="sub">Import another file or switch one on.</p>';
+      const R = AP.cormat(B.M), hm = B.n > 1 ? `<div class="tw"><table class="hm"><tr><th></th>${B.S.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr>${R.map((r, i) => `<tr><th>${esc(B.S[i].name)}</th>${r.map((v, j) => i === j ? '<td style="background:var(--sunk)">1.00</td>' : `<td style="background:linear-gradient(rgba(var(${v < 0 ? '--pos' : '--neg'}),${Math.min(.75, Math.abs(v)).toFixed(2)}),rgba(var(${v < 0 ? '--pos' : '--neg'}),${Math.min(.75, Math.abs(v)).toFixed(2)})),var(--surface)">${n2(v)}</td>`).join('')}</tr>`).join('')}</table></div>` : '';
+      const T = B.M[0].length, hz = (p, k, h) => Math.floor(T / h) >= 10 ? n2(p.h[k]) : 'too few', W = 36, ro = []; if (T > W + 12) for (let k = W; k <= T; k++) { const c = []; for (let i = 0; i < B.n; i++) for (let j = i + 1; j < B.n; j++) c.push(AP.corr(B.M[i].slice(k - W, k), B.M[j].slice(k - W, k))); const m = B.a + k - 1; ro.push([Date.UTC(Math.floor(m / 12), m % 12, 1), AP.mean(c)]); }
+      const w = pr.reduce((a, p) => p.both - p.exp > a.both - a.exp ? p : a), bad = B.M[0].map((_, k) => [k, AP.sum(C.x.map((q, i) => q * B.M[i][k]))]).sort((a, b) => a[1] - b[1]).slice(0, 6);
+      return `<p class="lede">${w.both > w.exp * 1.5 && w.both > 2 ? `${esc(B.S[w.i].name)} and ${esc(B.S[w.j].name)} shared ${w.both} losing months. About ${w.exp.toFixed(1)} would be expected by chance.` : 'No pair shares many more losing months than chance would give.'}</p><p class="sub">Average correlation hides crashes. Shared losses are the part that breaks accounts.</p>`
+        + `<section class="card"><h3>Monthly correlation</h3><p class="sub">Red moves together, blue offsets.</p>${hm}</section>`
+        + `<section class="card"><h3>Pair by pair</h3><p class="sub">Correlation over longer blocks shows slow co-movement that monthly numbers miss when strategies trade rarely. Rising index prices also lift the longer figures, and 12-month blocks give few data points.</p>${tbl(['Pair', '1 month', '95% range', '3 months', '6 months', '12 months', 'Losing months', 'Shared', 'Expected', 'p-value'], pr.map(p => [`${esc(B.S[p.i].name)} / ${esc(B.S[p.j].name)}`, n2(p.r), `${n2(p.lo)} to ${n2(p.hi)}`, hz(p, 1, 3), hz(p, 2, 6), hz(p, 3, 12), `${p.la} / ${p.lb} of ${p.T}`, p.both, p.exp.toFixed(1), p.p < .001 ? '&lt;0.001' : p.p.toFixed(3)]))}</section>`
+        + (ro.length ? chart('Average correlation over the previous 36 months', 'Monthly profit and loss, all pairs.', { type: 'line', time: 1, h: 220, zero: true, yf: v => v.toFixed(2), series: [{ name: 'Average correlation', color: 'var(--s1)', pts: ro }] }) : '')
+        + `<section class="card"><h3>Worst portfolio months</h3><p class="sub">Closed profit and loss at current sizes.</p>${tbl(['Month', 'Portfolio', ...B.S.map(nm)], bad.map(([k, v]) => [MY(B.a + k), M(v), ...B.S.map((_, i) => M(C.x[i] * B.M[i][k]))]))}</section>`;
+    },
+    sizing() {
+      const { B } = C, s = st.set, wk = AP.walk(B), rows = AP.METHODS.map(([id, n, d]) => { const base = AP.methodSizes(id, B), z = AP.size(B, base, s); return { id, n, d, z, P: AP.path(B, base) }; }), m = rows.find(r => r.id === method) || rows[2], z = m.z, Q = AP.path(B, z.x), qm = AP.monte(Q, { cut: s.cut, years: s.years }), zero = z.x.some(v => v <= 0), same = ['vol', 'erc', 'hrp', 'div'].map(id => rows.find(r => r.id === id).z.exact), eqv = same.every(x => x.every((v, i) => Math.abs(v - same[0][i]) < 1e-3 * same[0][i] + 1e-9)), yrs = wk ? wk.months / 12 : 0;
+      const f = (k, l, a, o = '') => `<label class="fld"><span>${l}</span><input type="number" data-s="${k}" ${a} value="${o || s[k]}"></label>`, p = (k, l) => `<label class="fld"><span>${l}</span><input type="number" min="0" max="100" step="1" data-p="${k}" value="${+(s[k] * 100).toFixed(2)}"></label>`;
+      return `<p class="lede">${B.n === 1 ? 'One strategy leaves nothing to balance. This sets its size from your limits.' : eqv ? 'With this portfolio, four of the methods give the same answer.' : `${m.n}: the sizes below fit your limits.`}</p><p class="sub">${B.n === 2 ? 'Two strategies have a single correlation between them, so risk-based methods all reduce to equal risk. Method choice starts to matter from the third strategy.' : (eqv ? 'The correlations here are too weak to tell apart from zero, so every method falls back to equal risk. ' : '') + 'Each method sets the balance between strategies. Your limits set the total. The tightest of three limits wins.'}</p>`
+        + `<section class="card"><h3>Limits and assumptions</h3><div class="ctl">${p('volTarget', 'Yearly volatility target, %')}${p('cut', 'Past profit to disregard, %')}${f('stress', 'Multiply historical open losses by', 'min="0.1" step="0.1"')}${f('hold', 'Assumed holding time, days', 'min="0" step="1"')}${f('trials', 'Versions tried per strategy', 'min="1" step="1"')}<label class="fld"><span>History used</span><select data-s="window">${[[0, 'All shared history'], [10, 'Last 10 years'], [5, 'Last 5 years'], [3, 'Last 3 years']].map(([v, t]) => `<option value="${v}" ${s.window === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><p class="sub">Holding time applies only when the export has no entry times. Raise the open-loss multiplier when old losses happened at much lower index prices, since one contract now moves more money.</p></section>`
+        + `<section class="card"><h3>Methods compared</h3><p class="sub">${wk ? `Walk-forward: weights fitted on the past only, held for a year, refitted. ${MY(wk.start)} onward, ${yrs.toFixed(0)} years. Each Sharpe carries roughly ±${(1.96 / Math.sqrt(yrs)).toFixed(1)}, so small gaps between methods mean nothing. The strategies themselves were still chosen with hindsight.` : 'Walk-forward needs two strategies and seven years of shared history.'}</p>${tbl(['Method', ...B.S.map(q => esc(q.name)), 'Sharpe, full history', 'Sharpe, walk-forward', 'Drawdown / volatility, walk-forward', ''], rows.map(r => [`<b>${r.n}</b><small>${r.d}</small>`, ...r.z.exact.map(v => v.toFixed(3)), n2(r.P.sharpe), wk ? n2(wk.out[r.id].sharpe) : 'n/a', wk ? n2(wk.out[r.id].dd / wk.out[r.id].vol) : 'n/a', `<button data-m="${r.id}" ${r.id === m.id ? 'disabled' : ''}>${r.id === m.id ? 'Shown' : 'Show'}</button>`]), rows.map(r => r.id === m.id ? 'on' : ''))}</section>`
+        + `<section class="card"><h3>${m.n}: tradable sizes</h3><p class="sub">Set by: ${z.bind.toLowerCase()}. Rounded down to the smallest step.</p>${tbl(['Strategy', 'Exact size', 'Rounded', 'In micro contracts', 'Share of risk'], B.S.map((q, i) => [nm(q), z.exact[i].toFixed(3), z.x[i] > 0 ? z.x[i] : '<span class="flag">0, too small to trade</span>', units(q, z.x[i]) || 'n/a', Q.vol ? pc(AP.contrib(B, z.x).rows[i].risk) : 'n/a']))}`
+        + (z.x.some(v => v > 0) ? `<div style="margin-top:14px">${kp([['Average yearly profit', M(Q.perYear), `${M(Q.perYear * (1 - s.cut))} after the haircut`], ['Closed drawdown', M(Q.dd)], ['With open losses', M(Q.fdd)], ['Simulated, 95th percentile', M(qm.p95)], ['Yearly volatility', pc(Q.vol / s.capital, 1)]])}</div>` : '') + (zero ? '<p class="sub">At least one strategy falls below one micro contract. The account is too small for this mix under these limits.</p>' : '') + `<div class="acts"><button class="pri" id="apply" ${z.x.every(v => v <= 0) ? 'disabled' : ''}>Use these sizes</button><button id="csv">Download sizes (CSV)</button></div></section>`;
+    },
+    stress() {
+      const { B, P, mc, L, ct } = C, s = st.set, hs = (() => { const mx = AP.quant(mc.dds, .995), k = 24, o = Array.from({ length: k }, (_, i) => ({ k: K(mx * i / k), t: `${K(mx * i / k)} to ${K(mx * (i + 1) / k)}`, v: 0, c: mx * i / k >= L ? 'var(--s8)' : 'var(--s1)' })); mc.dds.forEach(v => { const i = Math.floor(v / mx * k); if (i < k) o[i].v += 1 / mc.dds.length; }); return o; })();
+      const F = mc.fan.map((q, i) => [i, ...q]), br = mc.breach(L);
+      return `<p class="lede">${pc(br, br < .1 ? 1 : 0)} of simulated ${s.years}-year runs hit your ${M(L)} drawdown limit.</p><p class="sub">2,000 runs built from random three-month blocks of real portfolio months, so strategies that crashed together still crash together. ${pc(s.cut)} of average profit is removed, since backtests flatter the future. Crashes worse than any in the file are not simulated.</p>`
+        + `<div class="ctl" style="max-width:420px"><label class="fld"><span>Horizon, years</span><input type="number" min="1" max="20" data-s="years" value="${s.years}"></label><label class="fld"><span>Past profit to disregard, %</span><input type="number" min="0" max="100" data-p="cut" value="${+(s.cut * 100).toFixed(1)}"></label></div>`
+        + kp([['Typical worst drawdown', M(mc.p50)], ['95th percentile', M(mc.p95)], ['99th percentile', M(mc.p99)], ['Runs ending in loss', pc(mc.loss, 1)], ['Median end profit', M(AP.quant(mc.ends, .5))]])
+        + '<div class="g2">' + chart('Range of outcomes', 'Middle line is the median. Dark band holds half the runs, light band 90%.', { type: 'line', yf: K, xf: v => +(v / 12).toFixed(1), xl: 'Years', xt: v => 'Month ' + v, legend: false, bands: [F.map(q => [q[0], q[1], q[5]]), F.map(q => [q[0], q[2], q[4]])], series: [{ name: '95th percentile', color: 'transparent', pts: F.map(q => [q[0], q[5]]) }, { name: 'Median', color: 'var(--s1)', pts: F.map(q => [q[0], q[3]]) }, { name: '5th percentile', color: 'transparent', pts: F.map(q => [q[0], q[1]]) }] })
+        + chart('Worst drawdown per run', 'Includes estimated open losses. Red bars are beyond your limit.', { type: 'bars', h: 280, lw: 62, yf: v => pc(v), tf: q => pc(q.v, 1) + ' of runs', xl: 'Drawdown', data: hs }) + '</div>'
+        + (P.fAt ? `<section class="card"><h3>The worst open moment on record</h3><p class="sub">${D(P.fAt.t)}. Estimate: adds each strategy's worst open loss for trades that overlap, as if all lows came together. Without entry times, a trade is assumed open for up to ${s.hold} days before its exit.</p>${tbl(['Strategy', 'Open loss'], B.S.map((q, i) => [nm(q), M(P.fAt.parts[i])]))}</section>` : '')
+        + (B.n > 1 ? `<section class="card"><h3>Take one out</h3><p class="sub">A strategy earns its place when its Sharpe beats the hurdle: the rest of the portfolio's Sharpe times their correlation.</p>${tbl(['Strategy', 'Share of risk', 'Own Sharpe', 'Correlation with rest', 'Hurdle', 'Portfolio Sharpe without it', 'Verdict'], ct.rows.map((r, i) => [nm(B.S[i]), pc(r.risk), n2(r.sr), n2(r.rho), n2(r.hurdle), n2(r.without), r.sr > r.hurdle ? '<span class="ok">Adds value</span>' : '<span class="flag">Does not add</span>']))}<p class="sub" style="margin:12px 0 0">Portfolio Sharpe with everything: ${n2(P.sharpe)}.</p></section>` : '');
+    },
+    next() {
+      const { B, P, ct } = C, s = st.set, h = 1 - s.cut, avg = AP.mean(B.S.map((_, i) => AP.sharpe(B.M[i]))) * h, sp = P.sharpe * h, sc = s.cs, r = Math.max(-.95, Math.min(.95, s.cr)), adds = sc > r * sp, best = adds ? Math.sqrt((sp * sp + sc * sc - 2 * r * sp * sc) / (1 - r * r)) : sp, have = {}; B.S.forEach((q, i) => (have[q.cls] = have[q.cls] || []).push(i));
+      const cur = (c, rho) => Array.from({ length: 20 }, (_, i) => [i + 1, avg * Math.sqrt((i + 1) / (1 + i * rho))]), ex = { 'Equity index': 'ES, NQ, RTY, DAX', Rates: 'ZN, ZB, FGBL', Metals: 'GC, SI, HG', Energy: 'CL, NG', Currencies: '6E, 6B, 6A', Agriculture: 'ZC, ZS, ZW', Crypto: 'BTC' };
+      const miss = AP.CLASSES.slice(0, 5).filter(c => !have[c]);
+      return `<p class="lede">${miss.length ? `The biggest gap is outside ${Object.keys(have).map(c => c.toLowerCase()).join(', ')}.` : 'Main asset classes are covered. Look for different styles and holding times next.'}</p><p class="sub">The next strategy should make money when these ones lose. A lower Sharpe with low correlation can beat a higher Sharpe that repeats what you have.</p>`
+        + `<section class="card"><h3>Coverage</h3>${tbl(['Asset class', 'Your strategies', 'Share of risk', 'Futures to consider'], AP.CLASSES.filter(c => ex[c] || have[c]).map(c => [c, have[c] ? have[c].map(i => esc(B.S[i].name)).join(', ') : '<span class="flag">None</span>', have[c] ? pc(AP.sum(have[c].map(i => ct.rows[i].risk))) : '0%', ex[c] || '']))}</section>`
+        + `<section class="card"><h3>Test a candidate before you build it in</h3><p class="sub">Uses your portfolio Sharpe after the ${pc(s.cut)} haircut: ${n2(sp)}. Enter a haircut figure for the candidate too.</p><div class="ctl" style="max-width:420px"><label class="fld"><span>Candidate Sharpe</span><input type="number" step="0.1" data-s="cs" value="${sc}"></label><label class="fld"><span>Correlation with portfolio</span><input type="number" step="0.05" min="-0.95" max="0.95" data-s="cr" value="${s.cr}"></label></div><p><span class="${adds ? 'ok' : 'flag'}">${adds ? 'Adds value.' : 'Does not add.'}</span> It needs a Sharpe above ${n2(Math.max(0, r * sp))}. ${adds ? `Best possible combined Sharpe: ${n2(best)}, from ${n2(sp)}.` : ''}</p></section>`
+        + chart('What more strategies can buy', `Portfolio Sharpe if every strategy had your current average after the haircut (${n2(avg)}) and equal risk. A theoretical curve, not a forecast.`, { type: 'line', yf: v => v.toFixed(1), xl: 'Number of strategies', xt: v => pl(v, 'strategy').replace('strategys', 'strategies'), series: [['Correlation 0', 1, 0], ['Correlation 0.25', 2, .25], ['Correlation 0.6', 3, .6]].map(([n, c, q]) => ({ name: n, color: cv(c), pts: cur(c, q) })) })
+        + `<section class="card prose"><h3>Entry checklist</h3><p>Fix these before looking at the candidate's results.</p><ol><li>A reason the edge exists, written down first.</li><li>At least 100 trades, including 2008, 2020 and 2022 if the market traded then.</li><li>Commission and slippage included.</li><li>A final block of data never touched during development.</li><li>A loss limit per trade, or an open-loss figure you could hold through at full size.</li><li>Few shared losing months with the current portfolio.</li><li>Three to six months in simulation or on micros before full size.</li></ol></section>`;
+    },
+    methods() {
+      const a = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+      return `<div class="prose"><p class="lede">How AlgoPro works out its numbers</p><p class="sub">Every calculation runs in this browser. Nothing is uploaded.</p>
+<h3>Exporting from NinjaTrader 8</h3><p>In the Strategy Analyzer set Display to Currency. Export the Analysis view with one trade per period, or the Trades view. The Trades view is better: it has entry times, so overlapping positions are measured and not assumed.</p>
+<h3>Drawdown with open losses</h3><p>Closed equity hides the loss carried while a trade is open. At each exit AlgoPro takes closed equity just before it and subtracts the MAE of every trade open around then. It assumes all lows came together, which overstates some days. With no entry times it can also miss trades held longer than the assumed time.</p>
+<h3>Correlation and shared losses</h3><p>Monthly profit and loss, with zero for months without a closed trade. Shared losing months are compared with the count expected if the two were independent (hypergeometric test). Correlations tend to rise in sell-offs: ${a('https://rpc.cfainstitute.org/research/financial-analysts-journal/2018/faj-v74-n3-3', 'Page and Panariello, When Diversification Fails')}.</p>
+<h3>Weighting methods</h3><p>Correlation is shrunk toward zero with the Ledoit-Wolf method before weights are set. This only affects weights; every risk figure uses the unshrunk history. Asset-class groups is the default because it relies least on estimates; it follows the spirit of ${a('https://qoppac.blogspot.com/2018/12/portfolio-construction-through_7.html', 'Robert Carver\'s handcrafting')}. Hierarchical risk parity follows ${a('https://papers.ssrn.com/abstract=2708678', 'López de Prado (2016)')}. Simple weights are hard to beat out of sample: ${a('https://london.edu/faculty-and-research/academic-research/o/optimal-versus-naive-diversification-how-inefficient-is-the-1n-portfolio-strategy-p7805', 'DeMiguel, Garlappi and Uppal')}.</p>
+<h3>Total size</h3><p>The chosen mix is scaled until it reaches the first of three limits: historical drawdown with open losses, the 95th percentile of simulated drawdown, or the volatility target.</p>
+<h3>Deflated Sharpe score</h3><p>The probability that the true Sharpe beats what the luckiest of your trials would show with no edge. The ${a('https://papers.ssrn.com/abstract=2460551', 'deflated Sharpe ratio')} lowers confidence for short, skewed records and for the number of versions tried. The spread of Sharpe ratios across your trials is unknown, so a standard formula is used in its place. It is only as honest as the number of versions you enter.</p>
+<h3>What it cannot tell you</h3><p>It works from closed trades. It has no margin, intraday equity, slippage beyond your backtest, or market prices. Position size is fixed, so old profits come from smaller contract values. Results are analysis of past or simulated trades, and are not financial advice.</p></div>`;
+    }
+  };
+  const TABS = [['overview', 'Overview'], ['strategies', 'Strategies'], ['overlap', 'Overlap'], ['sizing', 'Sizing'], ['stress', 'Stress test'], ['next', 'Next strategy'], ['methods', 'Methods']];
+  function rail() { $('.rail').innerHTML = `<h2>Strategies</h2>` + st.strats.map((s, i) => `<div class="st ${s.on ? '' : 'off'}"><input type="checkbox" data-on="${i}" ${s.on ? 'checked' : ''} aria-label="Include ${esc(s.name)}"><b>${nm(s)}</b><input type="number" min="0" step="${s.step}" data-size="${i}" value="${s.size}" aria-label="Size of ${esc(s.name)}"><small>${units(s, s.size) || 'Size, 1 = as backtested'}</small></div>`).join('') + `<h2 style="margin-top:26px">Account</h2><label class="fld"><span>Capital</span><input type="number" min="1" step="1000" data-s="capital" value="${st.set.capital}"></label><label class="fld"><span>Largest drawdown you accept, %</span><input type="number" min="1" max="100" data-p="ddLimit" value="${+(st.set.ddLimit * 100).toFixed(1)}"></label><label class="fld"><span>Currency</span><select data-s="cur">${['$', '€', '£'].map(c => `<option ${c === st.set.cur ? 'selected' : ''}>${c}</option>`).join('')}</select></label>`; }
+  function render(keep) {
+    const f = document.activeElement, key = f && [...f.attributes].filter(a => /^data-/.test(a.name)).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join(''), y = scrollY; charts = []; hide(); const has = st.strats.length; $('.rail').hidden = !has; $('nav').hidden = !has; document.body.classList.toggle('empty', !has); $('.app').style.display = has ? '' : 'block'; document.querySelectorAll('[data-has]').forEach(b => b.hidden = !has);
+    if (st.set.theme) document.documentElement.dataset.theme = st.set.theme; else delete document.documentElement.dataset.theme;
+    if (!has) { $('#view').innerHTML = `<div class="drop"><p class="lede">Drop your NinjaTrader exports here</p><p class="sub">One CSV per strategy. AlgoPro shows how they behave together, how big to trade each one, and what to add next. Files stay in this browser.</p><div class="acts"><button class="pri" data-act="import">Choose files</button><button data-act="demo">Load simulated demo</button></div></div>`; return; }
+    rail(); $('nav').innerHTML = TABS.map(([k, t]) => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${t}</button>`).join(''); calc();
+    $('#view').innerHTML = tab === 'methods' || tab === 'strategies' ? V[tab]() : !C ? '<p class="lede">Switch on at least one strategy.</p>' : C.short ? '<p class="lede">These strategies share less than six months of history.</p><p class="sub">Switch off the one with the shortest record, or import longer backtests.</p>' : C.x.every(v => !v) ? '<p class="lede">Every size is zero.</p><p class="sub">Enter a size on the left.</p>' : V[tab]();
+    draw(); if (keep) { scrollTo(0, y); if (key) { const e = document.querySelector(key); if (e) e.focus({ preventScroll: true }); } } else scrollTo(0, 0);
+  }
+
+  /* ---------- actions ---------- */
+  const clean = n => n.replace(/\.(csv|txt)$/i, '').replace(/^[0-9a-f]{8}-/i, '').replace(/[_]+/g, ' ').trim() || 'Strategy';
+  function add(name, text) { const p = AP.parse(text), old = st.strats.find(s => s.name === name), slot = () => { for (let i = 1; ; i++) if (!st.strats.some(s => s.slot === i)) return i; }; if (old) { Object.assign(old, { trades: p.trades, recon: p.recon, warn: p.warn }); return 'updated'; } const g = AP.guess(name) || p.inst, q = AP.INST[g]; st.strats.push({ name, on: true, size: 1, fx: 1, stop: 0, inst: g, cls: q ? q[0] : 'Other', step: q ? q[1] : 1, slot: slot(), trades: p.trades, recon: p.recon, warn: p.warn }); return 'added'; }
+  const okProj = j => j && Array.isArray(j.strats) && j.strats.every(s => typeof s.name === 'string' && Array.isArray(s.trades) && s.trades.length && s.trades.every(t => isFinite(t.t) && isFinite(t.p)));
+  function load(j) { const N = (v, d) => isFinite(+v) && v !== null ? +v : d; st = { strats: j.strats.map((s, i) => ({ name: s.name, on: s.on !== false, size: N(s.size, 1), fx: N(s.fx, 1), stop: N(s.stop, 0), inst: AP.INST[s.inst] ? s.inst : '', cls: AP.CLASSES.includes(s.cls) ? s.cls : 'Other', step: N(s.step, 1) || 1, slot: N(s.slot, i + 1), recon: !!s.recon, warn: Array.isArray(s.warn) ? s.warn.map(String) : [], trades: s.trades.map(t => ({ t: +t.t, e: t.e == null ? null : +t.e, p: +t.p, mae: N(t.mae, 0), mfe: N(t.mfe, 0), c: N(t.c, 0), n: N(t.n, 1) })) })), set: { ...DEF } }; for (const k in DEF) if (j.set && typeof j.set[k] === typeof DEF[k] && (typeof DEF[k] !== 'number' || isFinite(j.set[k]))) st.set[k] = j.set[k]; if (!['$', '€', '£'].includes(st.set.cur)) st.set.cur = '$'; }
+  async function files(fs) { let ok = 0, er = []; for (const f of fs) try { const t = await f.text(); if (/\.json$/i.test(f.name)) { const j = JSON.parse(t); if (!okProj(j)) throw Error('Not an AlgoPro project.'); load(j); ok++; } else { add(clean(f.name), t); ok++; } } catch (e) { er.push(f.name + ': ' + e.message); } if (ok) { save(); render(); } say((ok ? pl(ok, 'file') + ' loaded. ' : '') + er.join(' ')); }
+  const dl = (n, t, m) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: m })); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  const act = { import: () => $('#file').click(), demo: () => { AP.demo().forEach(d => add(d.name, d.csv)); st.strats.filter(s => /^DEMO/.test(s.name)).forEach(s => s.warn = []); render(); say('Simulated demo data loaded. These are invented trades.'); }, save: () => dl('AlgoPro-project.json', JSON.stringify(st), 'application/json'), print: () => print(), theme: () => { const d = st.set.theme ? st.set.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches; st.set.theme = d ? 'light' : 'dark'; save(); render(true); }, clear: () => { const b = $('[data-act=clear]'); if (b.dataset.sure) { st = { strats: [], set: { ...DEF, theme: st.set.theme } }; tab = 'overview'; delete b.dataset.sure; b.textContent = 'Clear'; save(); render(); } else { b.dataset.sure = 1; b.textContent = 'Remove everything?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Clear'; }, 3500); } } };
+  const sizes = () => { const B = C.B; return AP.size(B, AP.methodSizes(method, B), st.set); };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.act) act[d.act](); else if (d.tab) { tab = d.tab; render(); } else if (d.m) { method = d.m; render(true); } else if (d.del != null) { const s = st.strats.splice(+d.del, 1)[0]; save(); render(true); say(s.name + ' removed.'); }
+    else if (d.table) { const t = document.getElementById(d.table + 't'), p = document.getElementById(d.table), o = t.hidden; if (o) t.innerHTML = table(charts.find(c => c[0] === d.table)[1]); t.hidden = !o; p.hidden = o; b.textContent = o ? 'Chart' : 'Table'; b.setAttribute('aria-expanded', o); if (!o) draw(); }
+    else if (b.id === 'apply') { const z = sizes(); C.B.S.forEach((s, i) => s.size = z.x[i]); save(); render(true); say('Sizes applied to the portfolio.'); }
+    else if (b.id === 'csv') { const z = sizes(), q = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"'; dl('AlgoPro-sizes.csv', 'Strategy,Instrument,Exact size,Rounded size,Micro contracts,Set by\n' + C.B.S.map((s, i) => [q(s.name), q(s.inst), z.exact[i].toFixed(4), z.x[i], q(units(s, z.x[i])), q(z.bind)].join(',')).join('\n'), 'text/csv'); }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target, d = t.dataset, v = +t.value, good = t.value !== '' && isFinite(v) && (t.min === '' || t.min === undefined || v >= +t.min) && (!t.max || v <= +t.max);
+    if (t.id === 'file') { files([...t.files]); t.value = ''; return; } if (t.id === 'pick') { pick = +t.value; return render(true); }
+    if (d.on != null) st.strats[d.on].on = t.checked; else if (d.size != null) { if (good) st.strats[d.size].size = v; } else if (d.p) { if (good) st.set[d.p] = v / 100; } else if (d.s) { if (d.s === 'cur') st.set.cur = t.value; else if (good) st.set[d.s] = ['trials', 'hold', 'years', 'window'].includes(d.s) ? Math.round(v) : v; }
+    else if (d.e) { const s = st.strats[d.i]; if (d.e === 'name') { const n = t.value.trim(); if (n && !st.strats.some(q => q !== s && q.name === n)) s.name = n; else say('Use a name that is not empty or already taken.'); } else if (d.e === 'inst') { s.inst = t.value; const q = AP.INST[t.value]; if (q) { s.cls = q[0]; s.step = q[1]; } } else if (d.e === 'cls') s.cls = t.value; else if (good && (d.e === 'stop' || v > 0)) s[d.e] = v; } else return;
+    save(); render(true);
+  });
+  let dg = 0; addEventListener('dragenter', e => { e.preventDefault(); dg++; document.body.classList.add('over'); }); addEventListener('dragleave', () => { if (--dg <= 0) { dg = 0; document.body.classList.remove('over'); } }); addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); dg = 0; document.body.classList.remove('over'); files([...e.dataTransfer.files]); });
+  let rz, lw = innerWidth; addEventListener('resize', () => { if (innerWidth === lw) return; lw = innerWidth; clearTimeout(rz); rz = setTimeout(draw, 120); });
+  db(o => o.get('state')).then(j => { if (okProj(j)) load(j); render(); }).catch(() => render());
+})();
+</script>
+</body>
+</html>

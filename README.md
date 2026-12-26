@@ -74,6 +74,10 @@ For analysis and education. Not financial advice. Backtested and simulated resul
 
 NinjaTrader is a trademark of its owner. This project is not affiliated with it.
 
-## Licence
+## ☕ Support
 
-MIT
+If you find this helpful, consider buying me a coffee!
+
+<a href="https://buymeacoffee.com/qhl34mcne4">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60" width="217">
+</a>

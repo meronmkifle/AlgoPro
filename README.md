@@ -74,7 +74,7 @@ For analysis and education. Not financial advice. Backtested and simulated resul
 
 NinjaTrader is a trademark of its owner. This project is not affiliated with it.
 
-## ☕ Support
+## Support
 
 If you find this helpful, consider buying me a coffee!
 

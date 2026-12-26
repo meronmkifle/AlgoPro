@@ -1,24 +1,34 @@
 # AlgoPro
 
-Portfolio analysis for NinjaTrader 8 strategies. Load one backtest export per strategy and see how they behave together, how large to trade each one, and what kind of strategy to add next.
+**Your strategies look great alone. See them together.**
 
-One HTML file. No install, no account, no server. Your files stay in your browser.
+AlgoPro combines your NinjaTrader 8 backtests, shows when they lose at the same time, and works out how big to trade each one.
 
-![AlgoPro overview with simulated demo data](docs/overview.png)
+### [Try it live](https://meronmkifle.github.io/AlgoPro/)
 
-*Screenshot uses simulated demo data.*
+Free, with no sign-up or install. Your files stay in your browser. An optional AI review sends summary figures to a provider you choose.
 
-## Use it
+[![AlgoPro landing page with a live playground](docs/overview.png)](https://meronmkifle.github.io/AlgoPro/)
 
-1. Download `AlgoPro.html` and open it in a browser, or host it with GitHub Pages.
-2. Drop in your CSV files, or choose **Load simulated demo**.
+*The screenshot and demo use simulated trades.*
+
+## Quick start
+
+**Just want to play?** Open the [live page](https://meronmkifle.github.io/AlgoPro/), drag the sliders and try to stay inside the drawdown limit. **Open the full demo** takes your sizes into the full tool.
+
+**Using your own strategies:**
+
+1. Export each strategy from NinjaTrader 8 as a CSV (see below).
+2. Drop all the files onto the page at once.
 3. Set your capital and the largest drawdown you accept.
 
-### Export from NinjaTrader 8
+To use it offline, download `AlgoPro.html` and open it in a browser.
 
-In the Strategy Analyzer, set **Display** to **Currency**, then export either:
+## Export from NinjaTrader 8
 
-| View | What you get |
+In the Strategy Analyzer, set **Display** to **Currency**, then export one of these:
+
+| View | When to use it |
 |---|---|
 | Trades | Best choice. Entry times let AlgoPro measure overlapping positions. |
 | Analysis, by period | Works when each period holds one trade. Holding time is assumed. |
@@ -30,12 +40,29 @@ Name each file after its instrument and strategy, such as `ES dip buyer.csv`. Al
 | Tab | Question it answers |
 |---|---|
 | Overview | Would this portfolio have stayed inside my drawdown limit? |
-| Strategies | Is each strategy sound alone? Includes a stop-loss replay from MAE. |
+| Strategies | Is each strategy sound alone? Includes a stop-loss replay from MAE (the worst open loss in each trade). |
 | Overlap | Do these strategies lose at the same time? |
 | Sizing | How many contracts, or micros, of each? Compares eight weighting methods, with walk-forward results. |
 | Stress test | What could the next few years look like if the edge is weaker than the backtest? |
 | Next strategy | Which markets are missing, and what must a new strategy achieve to help? |
+| AI review | What would a sceptical reviewer say? Uses your own API key. |
 | Methods | How is every figure calculated? |
+
+## AI review
+
+Open the **AI review** tab, pick a provider, paste your API key and click **Load models**. Then ask for a full review or type your own question.
+
+- **Providers:** Anthropic, OpenAI, Google Gemini, OpenRouter, Groq, Mistral and DeepSeek. Any other OpenAI-compatible service also works if it accepts requests from web pages. Your provider may charge for each request.
+- **Your key:** it goes from your browser straight to the provider. It is forgotten when you close or refresh the page, unless you tick **Remember my key on this device**, which stores it unencrypted in that browser. It is never put in a saved project.
+- **What is sent:** summary statistics, sizes, yearly profit and the worst months. The trade list is not sent. You can see the exact data first, and hide strategy names.
+- **Number check:** AlgoPro lists any money or percentage figure in the answer that is not in the data it sent. It does not check other numbers or the reasoning.
+
+<details>
+<summary>Use a local model with Ollama</summary>
+
+Choose **Other (OpenAI-compatible)** and enter `http://localhost:11434/v1`. Ollama must allow the page's address through its `OLLAMA_ORIGINS` setting.
+
+</details>
 
 ## Design choices
 
@@ -47,18 +74,20 @@ Name each file after its instrument and strategy, such as `ES dip buyer.csv`. Al
 ## Limits
 
 - Overlapping open losses are added as if every low came at the same moment, which overstates some days. Without entry times, trades held longer than the assumed time can be missed.
-- Size is fixed, with no compounding. Old trades come from lower index prices, so they understate what one contract moves today. Use the open-loss multiplier to adjust.
+- Size is fixed, with no compounding. Trades from years when prices were lower understate what one contract moves today. Use the open-loss multiplier to adjust.
 - There is no margin, live data or intraday equity.
 - A stop replay ignores slippage, gaps and re-entries.
 - Walk-forward tests the weights. It cannot undo hindsight in the strategies themselves.
 
-## Tests
+## For developers
+
+Everything is in `AlgoPro.html`, with no dependencies and no build step. To run the tests:
 
 ```
 node tests/engine.test.js
 ```
 
-The tests load the engine from `AlgoPro.html`, so they check the code that ships.
+The tests load the code from `AlgoPro.html`, so they check what ships. Never put an API key in the code or commit one to a repository.
 
 ## Research behind it
 
@@ -68,12 +97,6 @@ The tests load the engine from `AlgoPro.html`, so they check the code that ships
 - Page and Panariello (2018), [When Diversification Fails](https://rpc.cfainstitute.org/research/financial-analysts-journal/2018/faj-v74-n3-3)
 - Robert Carver, [Portfolio construction through handcrafting](https://qoppac.blogspot.com/2018/12/portfolio-construction-through_7.html)
 
-## Disclaimer
-
-For analysis and education. Not financial advice. Backtested and simulated results do not predict future returns.
-
-NinjaTrader is a trademark of its owner. This project is not affiliated with it.
-
 ## Support
 
 If you find this helpful, consider buying me a coffee!
@@ -82,5 +105,12 @@ If you find this helpful, consider buying me a coffee!
   <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60" width="217">
 </a>
 
+## Disclaimer
+
+For analysis and education. Not financial advice. Backtested and simulated results do not predict future returns.
+
+NinjaTrader is a trademark of its owner. This project is not affiliated with it.
+
 ## License
-<a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/"><img alt="Creative Commons License" style="border-width:0" src="https://i.creativecommons.org/l/by-sa/4.0/88x31.png" /></a><br />This work is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
+
+<a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/"><img alt="Creative Commons License" style="border-width:0" src="https://i.creativecommons.org/l/by-sa/4.0/88x31.png" /></a><br />This work is licensed under a <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
